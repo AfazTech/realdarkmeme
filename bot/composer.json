@@ -1,0 +1,7 @@
+{
+  "name": "realdarkmeme/management-bot",
+  "type": "project",
+  "require": {"php": ">=8.4", "afaztech/reactor-framework": "^0.9.1"},
+  "autoload": {"psr-4": {"StudioBot\\": "src/"}},
+  "config": {"sort-packages": true, "optimize-autoloader": true, "allow-plugins": {"php-http/discovery": true}}
+}

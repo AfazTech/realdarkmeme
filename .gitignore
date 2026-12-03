@@ -24,3 +24,12 @@
 /public/hot
 
 /storage/framework/testing/
+
+/bot/vendor/
+/bot/storage/
+/bot/.env
+
+/bot/bootstrap/cache/
+
+/node_modules
+/.phpunit.result.cache

@@ -1,0 +1,24 @@
+[Unit]
+Description=RealDarkMeme Reactor management bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=realdarkmeme
+Group=realdarkmeme
+WorkingDirectory=/srv/projects/realdarkmeme/bot
+ExecStart=/usr/bin/php8.4 /srv/projects/realdarkmeme/bot/run.php
+Environment=HOME=/var/lib/realdarkmeme
+Restart=always
+RestartSec=5
+UMask=0077
+ProtectSystem=full
+ProtectHome=true
+NoNewPrivileges=true
+CPUQuota=50%
+MemoryMax=512M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

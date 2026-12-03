@@ -1,7 +1,7 @@
 import { Link, usePage, router } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 export type StudioProps = {auth:{username:string|null};flash:{ok?:string|null};errors:Record<string,string>};
-const migrated = new Set(['/','/channels','/telegram','/videos','/queues','/senders','/settings','/settings/media','/app-settings','/app-settings/captions','/app-settings/security']);
+const migrated = new Set(['/','/channels','/telegram','/bot','/videos','/queues','/senders','/settings','/settings/media','/app-settings','/app-settings/captions','/app-settings/security']);
 export function NavLink({href,children,className}:{href:string;children:ReactNode;className?:string}){
   const path=href.split(/[?#]/)[0];
   return (migrated.has(path)||/^\/videos\/\d+$/.test(path)||/^\/settings\/rendering\/[a-z]+$/.test(path))?<Link href={href} className={className}>{children}</Link>:<a href={href} className={className}>{children}</a>;
@@ -9,7 +9,7 @@ export function NavLink({href,children,className}:{href:string;children:ReactNod
 export function Icon({name}:{name:string}){return <svg className="ico" aria-hidden="true"><use href={'#i-'+name}/></svg>;}
 const groups=[
   {label:'WORKSPACE',items:[['/','Dashboard','grid'],['/videos','Video Library','play'],['/channels','Source Channels','layers'],['/queues','Queue Monitor','clock']]},
-  {label:'CONNECTIONS & DELIVERY',items:[['/telegram','Telegram Account','telegram'],['/senders','Senders','upload']]},
+  {label:'CONNECTIONS & DELIVERY',items:[['/telegram','Telegram Account','telegram'],['/bot','Management Bot','telegram'],['/senders','Senders','upload']]},
   {label:'SETTINGS',items:[['/settings','Studio Settings','spark'],['/app-settings','App Settings','settings'],['/app-settings/security','Admin Security','check']]},
 ];
 type Theme='system'|'light'|'dark';

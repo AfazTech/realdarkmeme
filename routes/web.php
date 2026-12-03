@@ -41,6 +41,11 @@ Route::middleware(['admin.ip','auth'])->group(function(){
  Route::post('/settings/assets',[SettingsController::class,'assets'])->name('settings.assets');
  Route::get('/settings/assets/{kind}/preview',[SettingsController::class,'assetPreview'])->whereIn('kind',['thumbnail','outro'])->name('settings.assets.preview');
  Route::post('/settings/password',[SettingsController::class,'password'])->name('settings.password');
+ Route::get('/bot',[\App\Http\Controllers\ManagementBotController::class,'index'])->name('bot.index');
+ Route::post('/bot/config',[\App\Http\Controllers\ManagementBotController::class,'save'])->middleware('throttle:5,1');
+ Route::post('/bot/link',[\App\Http\Controllers\ManagementBotController::class,'link'])->middleware('throttle:5,1');
+ Route::post('/bot/unlink',[\App\Http\Controllers\ManagementBotController::class,'unlink']);
+ Route::post('/bot/notifications',[\App\Http\Controllers\ManagementBotController::class,'notifications']);
  Route::get('/telegram',[TelegramController::class,'index'])->name('telegram.index');
  Route::get('/telegram/status',[TelegramController::class,'status'])->name('telegram.status');
  Route::post('/telegram/status/refresh',[TelegramController::class,'refresh'])->middleware('throttle:6,1')->name('telegram.refresh');

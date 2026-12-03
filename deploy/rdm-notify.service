@@ -1,0 +1,24 @@
+[Unit]
+Description=RealDarkMeme Telegram management notifications
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=realdarkmeme
+Group=realdarkmeme
+WorkingDirectory=/srv/projects/realdarkmeme/bot
+ExecStart=/usr/bin/php8.4 /srv/projects/realdarkmeme/bot/notify.php
+Environment=HOME=/var/lib/realdarkmeme
+Restart=always
+RestartSec=5
+UMask=0077
+ProtectSystem=full
+ProtectHome=true
+NoNewPrivileges=true
+CPUQuota=25%
+MemoryMax=256M
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target

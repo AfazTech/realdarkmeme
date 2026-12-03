@@ -81,6 +81,9 @@ class SenderController extends Controller
         if ($token!=='' && !preg_match('/^[0-9]{5,20}:[A-Za-z0-9_-]{20,200}$/D',$token)) {
             throw ValidationException::withMessages(['token'=>'Invalid Telegram bot token format.']);
         }
+        $management=app(\App\Services\ManagementBotConfig::class)->read(true);
+        if($token!=='' && $management['configured'] && explode(':',$token,2)[0]===explode(':',$management['token'],2)[0])
+            throw ValidationException::withMessages(['token'=>'Use a separate bot from the management bot.']);
         if ($token==='') unset($data['token']);
         return $data;
     }
