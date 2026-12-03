@@ -10,6 +10,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->alias(['admin.ip' => \App\Http\Middleware\EnforceAdminIp::class]);
+        $middleware->prependToPriorityList(\Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class, \App\Http\Middleware\EnforceAdminIp::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {})
     ->create();
