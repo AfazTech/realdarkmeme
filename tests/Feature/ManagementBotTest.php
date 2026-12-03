@@ -79,4 +79,20 @@ class ManagementBotTest extends TestCase
         $this->assertSame('old body',$v->fresh()->caption_body);
         Queue::assertPushed(\App\Jobs\ProcessVideo::class,1);
     }
+    public function test_management_bot_and_sender_can_share_token_in_either_configuration_order(): void {
+        $user=$this->admin();
+        $token=$this->configure();
+        $payload=['name'=>'Shared bot','type'=>'telegram','destination'=>'@fixture_channel','api_url'=>'https://api.telegram.org/bot','token'=>$token];
+        $this->actingAs($user)->from('/senders')->post('/senders',$payload)->assertRedirect('/senders')->assertSessionHasNoErrors();
+        $sender=\App\Models\Sender::firstOrFail();
+        $this->assertSame($token,$sender->token);
+        $this->from('/senders')->patch('/senders/'.$sender->id,$payload+['enabled'=>true])->assertRedirect('/senders')->assertSessionHasNoErrors();
+        $access=app(BotAdminAccess::class);
+        $config=app(ManagementBotConfig::class);
+        $this->assertTrue($access->pair($this->code($access->issue($user->id,$config->read())),123,$config->read()['generation']));
+        $this->from('/bot')->post('/bot/config',['token'=>$token,'enabled'=>true])->assertRedirect('/bot')->assertSessionHasNoErrors();
+        $this->assertSame($token,$config->read(true)['token']);
+        $this->assertSame($user->id,$access->admin(123)->user_id);
+        $this->assertSame($token,$sender->fresh()->token);
+    }
 }

@@ -43,11 +43,6 @@ class ManagementBotConfig
             $token=$old['token'];
             $identity=['id'=>$old['bot_id'],'username'=>$old['username']];
         }
-        // Never allow the management poller to use an existing publishing bot.
-        foreach(\App\Models\Sender::whereNotNull('token')->cursor() as $sender){
-            if(explode(':',(string)$sender->token,2)[0]===explode(':',$token,2)[0])
-                throw ValidationException::withMessages(['token'=>'Use a separate bot from your publishing Senders.']);
-        }
         DB::transaction(function()use($identity,$token,$enabled,$old){
             if(($old['bot_id']??null)!==$identity['id']) DB::table('bot_admins')->delete();
             DB::table('bot_pairings')->delete();
