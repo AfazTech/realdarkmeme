@@ -2,8 +2,8 @@
 namespace App\Console\Commands;
 
 use App\Actions\VideoActions;
-use App\Models\{ActivityLog,Video,Publication};
-use App\Services\{ManagementBotConfig,BotAdminAccess,StudioHealthStatus};
+use App\Models\{ActivityLog,Video};
+use App\Services\{ManagementBotConfig,BotAdminAccess,StudioHealthStatus,ReadyVideoNotifications};
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\{DB,Storage};
 use Illuminate\Validation\ValidationException;
@@ -15,7 +15,6 @@ class ManagementBotBridge extends Command
 {
     protected $signature='rdm:bot-bridge';
     protected $description='Internal JSON stdin/stdout bridge for the isolated Reactor bot';
-    private const EVENTS=['telegram.received','telegram.download_failed','render.ready','render.failed','publish.sent','publish.failed','publish.uncertain'];
 
     public function handle(ManagementBotConfig $config,BotAdminAccess $access,VideoActions $actions): int {
         try {
@@ -36,7 +35,7 @@ class ManagementBotBridge extends Command
         if($op==='config')return $cfg;
         if(!$cfg['enabled']||!is_string($r['generation']??null)||!hash_equals($cfg['generation'],$r['generation']))
             $this->reject('Bot configuration changed or is disabled.');
-        if($op==='events')return $this->events();
+        if($op==='events')return app(ReadyVideoNotifications::class)->events();
         $id=filter_var($r['telegram_id']??null,FILTER_VALIDATE_INT);
         if(!$id||$id<=0)$this->reject('Private Telegram account required.');
         if($op==='pair'){
@@ -46,6 +45,13 @@ class ManagementBotBridge extends Command
         $admin=$access->admin($id);
         if(!$admin)$this->reject('Access denied. Connect your Telegram account from the web panel.');
         if($op==='auth')return ['linked'=>true,'notifications'=>(bool)$admin->notifications,'bot_id'=>$cfg['bot_id']];
+        if(in_array($op,['ready_media','ready_check'],true)){
+            $service=app(ReadyVideoNotifications::class);
+            $video=$service->current((int)($r['event_id']??0),$admin);
+            if(!$video)return null;
+            if($op==='ready_check')return (int)$video->current_render_id===(int)($r['render_id']??0);
+            return $service->prepare($video);
+        }
         if($op==='ack'){
             $event=(int)($r['event_id']??0);
             DB::table('bot_admins')->where('id',$admin->id)->where('telegram_user_id',$id)->where('notifications',true)->where('event_cursor','<',$event)->update(['event_cursor'=>$event]);
@@ -92,18 +98,6 @@ class ManagementBotBridge extends Command
         $file=$render?->status==='ready'?$render->output_path:$v->source_path;
         if(!$file||!$disk->exists($file))$this->reject('Video file is not available yet.');
         return app(\App\Services\BotVideoPreview::class)->prepare($file);
-    }
-    private function events(): array {
-        $out=[];
-        foreach(DB::table('bot_admins')->where('notifications',true)->orderBy('id')->get() as $admin){
-            $event=ActivityLog::where('id','>',$admin->event_cursor)->whereIn('event',self::EVENTS)->oldest('id')->first();
-            if(!$event)continue;
-            $vid=null;
-            if(preg_match('/^Video (\d+)/',$event->detail,$m))$vid=(int)$m[1];
-            elseif(preg_match('/^Publication (\d+)/',$event->detail,$m))$vid=Publication::find((int)$m[1])?->video_id;
-            $out[]=['telegram_id'=>(int)$admin->telegram_user_id,'event_id'=>$event->id,'event'=>$event->event,'video_id'=>$vid];
-        }
-        return $out;
     }
     private function reject(string $message): never {
         throw ValidationException::withMessages(['bot'=>$message]);

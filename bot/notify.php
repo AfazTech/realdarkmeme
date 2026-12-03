@@ -3,31 +3,51 @@ declare(strict_types=1);
 require __DIR__.'/vendor/autoload.php';
 
 use StudioBot\{Bridge,Runtime};
+use Neili\Media;
 use function Amp\delay;
-$labels=['telegram.received'=>'New video received','telegram.download_failed'=>'Video download failed',
-    'render.ready'=>'Video ready for review','render.failed'=>'Rendering failed',
-    'publish.sent'=>'Publication sent','publish.failed'=>'Publication failed','publish.uncertain'=>'Publication outcome uncertain. Check the destination before retrying.'];
+
 try {
     $bridge=new Bridge();
     $config=Runtime::config($bridge);
-    $client=Runtime::client($config);
+    $client=Runtime::client($config,900);
     $identity=$client->getMe()->await();
     if((string)($identity['result']['id']??'')!==$config['bot_id'])throw new RuntimeException('Identity mismatch');
-    fwrite(STDOUT,"Notification service initialized\n");
+    fwrite(STDOUT,"Ready video notification service initialized\n");
     $backoff=[];
     while(Runtime::unchanged($bridge,$config)){
         foreach($bridge->request('events') as $event){
             $id=$event['telegram_id'];
             if(($backoff[$id]??0)>time())continue;
+            $media=null;
             try {
-                $auth=$bridge->request('auth',['telegram_id'=>$id]);
-                if(!$auth['notifications'])continue;
-                $text=($labels[$event['event']]??'Studio event').($event['video_id']?"\nVideo #".$event['video_id']:'');
-                $keyboard=$event['video_id']?['inline_keyboard'=>[[['text'=>'Open video','callback_data'=>'rdm:video:'.$event['video_id'].':0']]]]:null;
-                $client->sendMessage($id,$text,$keyboard,protectContent:true)->await();
-                $bridge->request('ack',['telegram_id'=>$id,'event_id'=>$event['event_id']]);
+                $params=['telegram_id'=>$id,'event_id'=>$event['event_id']];
+                $media=$bridge->request('ready_media',$params);
+                if($media&&$bridge->request('ready_check',$params+['render_id'=>$media['render_id']])){
+                    $suffix=':'.$media['video_id'].':'.$media['render_id'];
+                    $keyboard=['inline_keyboard'=>[
+                        [['text'=>'✅ Approve & publish','callback_data'=>'rdm:publish'.$suffix]],
+                        [['text'=>'✏️ Edit title','callback_data'=>'rdm:title'.$suffix],['text'=>'📝 Edit caption','callback_data'=>'rdm:caption'.$suffix]],
+                        [['text'=>'🔄 Remake','callback_data'=>'rdm:remake'.$suffix],['text'=>'Video details','callback_data'=>'rdm:video'.$suffix]],
+                        [['text'=>'🌐 Web panel','url'=>$media['panel_url']]],
+                    ]];
+                    $label='✅ Ready · #'.$media['video_id'].' · V'.$media['version']."\n\n";
+                    $caption=$label.mb_substr($media['caption'],0,1024-mb_strlen($label));
+                    $result=$client->sendVideo($id,new Media($media['path']),$caption,keyboard:$keyboard,
+                        extraParams:['protect_content'=>true],duration:$media['duration'],width:$media['width'],height:$media['height'],
+                        thumbnail:new Media($media['thumbnail']),cover:new Media($media['cover']),supportsStreaming:true)->await();
+                    if(empty($result['result']['message_id']))throw new RuntimeException('Missing message ID');
+                }
+                $bridge->request('ack',$params);
                 unset($backoff[$id]);
-            }catch(Throwable){$backoff[$id]=time()+60;}
+            }catch(Throwable){
+                $backoff[$id]=time()+60;
+                fwrite(STDERR,"Ready video delivery not confirmed; will retry.\n");
+            }finally{
+                foreach(['path','thumbnail','cover'] as $key){
+                    $path=$media[$key]??null;
+                    if($path&&is_file($path))unlink($path);
+                }
+            }
         }
         delay(5);
     }

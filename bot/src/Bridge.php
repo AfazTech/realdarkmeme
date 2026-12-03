@@ -10,8 +10,9 @@ final class Bridge
     public function generation(string $value): void { $this->generation=$value; }
     public function request(string $op,array $params=[]): mixed {
         $root=dirname(__DIR__,2);
-        $timeout=new TimeoutCancellation(90);
-        $p=Process::start(['/usr/bin/timeout','--kill-after=5s','85s',PHP_BINARY,$root.'/artisan','rdm:bot-bridge'],workingDirectory:$root,cancellation:$timeout);
+        $seconds=$op==='ready_media'?720:85;
+        $timeout=new TimeoutCancellation($seconds+5);
+        $p=Process::start(['/usr/bin/timeout','--kill-after=5s',$seconds.'s',PHP_BINARY,$root.'/artisan','rdm:bot-bridge'],workingDirectory:$root,cancellation:$timeout);
         try {
             $p->getStdin()->write(json_encode(['op'=>$op,'generation'=>$this->generation]+$params,JSON_THROW_ON_ERROR));
             $p->getStdin()->end();

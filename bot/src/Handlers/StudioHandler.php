@@ -114,7 +114,7 @@ final class StudioHandler
     }
     private function notifications(int $id,array $auth,?int $edit=null): void {
         $on=$auth['notifications'];
-        $this->send($id,"🔔 Notifications\n━━━━━━━━━━━━━━━━\nStatus: ".($on?'Enabled':'Muted')."\n\nReceive updates for new videos, render results and publications.",[[['text'=>$on?'🔕 Mute notifications':'🔔 Enable notifications','callback_data'=>$on?'rdm:mute':'rdm:unmute']],[['text'=>'‹ Main menu','callback_data'=>'rdm:menu']]],$edit);
+        $this->send($id,"🔔 Notifications\n━━━━━━━━━━━━━━━━\nStatus: ".($on?'Enabled':'Muted')."\n\nReceive the complete rendered video when it is ready for review.",[[['text'=>$on?'🔕 Mute notifications':'🔔 Enable notifications','callback_data'=>$on?'rdm:mute':'rdm:unmute']],[['text'=>'‹ Main menu','callback_data'=>'rdm:menu']]],$edit);
     }
     private function status(string $s): string {
         return match($s){'ready'=>'✅ Ready','failed'=>'❌ Failed','queued'=>'⏳ Queued','processing'=>'⚙️ Rendering','downloading'=>'📥 Downloading',default=>ucfirst($s)};

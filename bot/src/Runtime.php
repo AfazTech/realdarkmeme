@@ -2,10 +2,10 @@
 namespace StudioBot;
 use Neili\{Client,Settings};
 final class Runtime {
-    public static function client(array $config): Client {
+    public static function client(array $config,int $timeout=90): Client {
         return new Client((new Settings())->setAccessToken($config['token'])
             ->setApiUrl('https://api.telegram.org/bot')->setApiVerifySSL(true)
-            ->setTimeout(90,8)->setPollerTimeout(20)->setPollerMaxConcurrency(4)
+            ->setTimeout($timeout,8)->setPollerTimeout(20)->setPollerMaxConcurrency(4)
             ->setPollerAllowedUpdates(['message','callback_query']));
     }
     public static function config(Bridge $bridge): array {
