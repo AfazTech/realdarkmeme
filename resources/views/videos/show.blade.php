@@ -38,7 +38,7 @@ $canPublish=$video->status==='ready' && $currentRender?->status==='ready' && $cu
 </section>
 <section class="surface" id="remake"><div class="box-heading"><div><span class="eyebrow">RE-EDIT</span><h3>Edit and Remake</h3></div><span class="section-tag">REMAKE</span></div>
 <form method="post" action="{{ route('videos.remake',$video) }}">@csrf
-<div class="field-group"><label class="field-label" for="title">Video title overlay</label><textarea dir="auto" id="title" name="title" class="field textarea" rows="3" maxlength="300" placeholder="Cover text">{{ old('title',$video->title) }}</textarea><small class="input-hint">Changing the title replaces the caption text and keeps global hashtags.</small></div>
+<div class="field-group"><label class="field-label" for="title">Video title overlay</label><textarea dir="auto" id="title" name="title" class="field textarea" rows="3" maxlength="300" placeholder="Cover text">{{ old('title',$video->title) }}</textarea><small class="input-hint">Changing the title replaces the caption text and appends the default hashtags and footer.</small></div>
 <details class="accordion"><summary>Video-specific settings <span>↘</span></summary><div class="setting-fields">@foreach($schema as $key=>$spec)<div class="setting-item"><label for="s_{{ $key }}">{{ $spec[0] }}</label>
 @if($spec[1]==='boolean')<input type="hidden" name="settings[{{ $key }}]" value="0"><label class="toggle-label"><input type="checkbox" id="s_{{ $key }}" name="settings[{{ $key }}]" value="1" @checked(old('settings.'.$key,$initial[$key]??false))><span></span>Enabled</label>
 @elseif($spec[1]==='select')<select id="s_{{ $key }}" class="field" name="settings[{{ $key }}]">@foreach($spec[3] as $option)<option value="{{ $option }}" @selected((string)old('settings.'.$key,$initial[$key]??'')===(string)$option)>{{ $option }}</option>@endforeach</select>
@@ -59,7 +59,7 @@ $canPublish=$video->status==='ready' && $currentRender?->status==='ready' && $cu
  <form method="post" action="{{ route('videos.caption',$video) }}">@csrf
   <label for="caption_body" class="field-label">Caption text</label>
   <textarea dir="auto" id="caption_body" name="caption_body" class="field textarea" rows="6" maxlength="6500" placeholder="Write the text that will be published with this video.">{{ old('caption_body',$video->caption_body ?? $video->ocr_text ?? '') }}</textarea>
-  <small class="input-hint">Global hashtags from App Settings are appended on save. The full Telegram caption must be 1,024 characters or less.</small>
+  <small class="input-hint">Default hashtags and footer from App Settings are appended on save. The full Telegram caption must be 1,024 characters or less.</small>
   <button class="btn btn-dark wide" type="submit"><svg class="ico"><use href="#i-check"/></svg> Save caption</button>
  </form>
  @else

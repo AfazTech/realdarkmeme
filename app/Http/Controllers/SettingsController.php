@@ -2,7 +2,7 @@
 namespace App\Http\Controllers;
 use Illuminate\Routing\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Storage,Hash};
+use Illuminate\Support\Facades\{Storage,Hash,DB};
 use Illuminate\Validation\ValidationException;
 use App\Models\{Setting,ActivityLog};
 use App\Support\RenderSettings;
@@ -79,14 +79,21 @@ class SettingsController extends Controller
  public function general(){ return \App\Support\StudioPage::render('AppSettings','settings.general'); }
 
  public function captions(){
-     return \App\Support\StudioPage::render('CaptionSettings','settings.captions',['hashtags'=>Setting::fetch('hashtags','')]);
+     return \App\Support\StudioPage::render('CaptionSettings','settings.captions',['hashtags'=>Setting::fetch('hashtags',''),'caption_footer'=>Setting::fetch('caption_footer','')]);
  }
 
  public function hashtags(Request $r){
-    $v=$r->validate(['hashtags'=>'nullable|string|max:2000']);
-    Setting::store('hashtags',RenderSettings::hashtags((string)($v['hashtags']??'')));
-    ActivityLog::record('settings.hashtags','Default hashtags updated',auth()->id());
-    return back()->with('ok','Default hashtags saved.');
+    $v=$r->validate(['hashtags'=>'nullable|string|max:2000','caption_footer'=>'sometimes|nullable|string|max:500']);
+    $tags=RenderSettings::hashtags((string)($v['hashtags']??''));
+    DB::transaction(function()use($v,$tags){
+        $footer=array_key_exists('caption_footer',$v)?trim((string)$v['caption_footer']):Setting::fetch('caption_footer','');
+        if(mb_strlen(RenderSettings::composeCaption('',$tags,$footer))>1024)
+            throw ValidationException::withMessages(['caption_footer'=>'Default hashtags and footer exceed the Telegram caption limit of 1,024 characters.']);
+        Setting::store('hashtags',$tags);
+        Setting::store('caption_footer',$footer);
+    });
+    ActivityLog::record('settings.hashtags','Caption defaults updated',auth()->id());
+    return back()->with('ok','Caption defaults saved.');
  }
  public function render(Request $r){
     $values=RenderSettings::validate($r->input('settings',[]));

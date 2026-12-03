@@ -98,6 +98,33 @@ class StudioTest extends TestCase
         $this->assertSame('#one #two', Setting::fetch('hashtags'));
     }
 
+    public function test_caption_footer_is_saved_appended_and_cleared_independently(): void
+    {
+        $admin=User::create(['username'=>'admin','password'=>'secret']);
+        $this->actingAs($admin)->get(route('settings.captions'))->assertOk()->assertSee('Caption Footer');
+        $this->post(route('settings.hashtags'),['hashtags'=>'#one #two #one','caption_footer'=>" @MyChannel\nhttps://t.me/MyChannel "])->assertSessionHas('ok');
+        $this->assertSame("@MyChannel\nhttps://t.me/MyChannel",Setting::fetch('caption_footer'));
+        $this->assertSame("My title\n\n#one #two\n\n@MyChannel\nhttps://t.me/MyChannel",RenderSettings::caption('My title'));
+        $this->post(route('settings.hashtags'),['hashtags'=>''])->assertSessionHas('ok');
+        $this->assertSame("@MyChannel\nhttps://t.me/MyChannel",RenderSettings::caption(''));
+        $this->post(route('settings.hashtags'),['hashtags'=>'','caption_footer'=>''])->assertSessionHas('ok');
+        $this->assertSame('My title',RenderSettings::caption('My title'));
+    }
+
+    public function test_caption_footer_is_counted_in_telegram_limit(): void
+    {
+        $admin=User::create(['username'=>'admin','password'=>'secret']);
+        Setting::store('caption_footer','@MyChannel');
+        $channel=Channel::create(['peer_id'=>'-1001234567890','label'=>'Source','enabled'=>true]);
+        $video=Video::create(['channel_id'=>$channel->id,'telegram_message_id'=>209,'status'=>'ready']);
+        $render=Render::create(['video_id'=>$video->id,'version'=>1,'status'=>'ready','caption'=>'Original','settings_snapshot'=>[]]);
+        $video->update(['current_render_id'=>$render->id]);
+        $this->actingAs($admin)->post(route('videos.caption',$video),['caption_body'=>str_repeat('x',1024)])->assertSessionHasErrors('caption_body');
+        $this->assertSame('Original',$render->fresh()->caption);
+        $this->post(route('videos.caption',$video),['caption_body'=>'New'])->assertSessionHas('ok');
+        $this->assertSame("New\n\n@MyChannel",$render->fresh()->caption);
+    }
+
     public function test_telegram_api_credentials_are_not_rendered_in_html(): void
     {
         $admin=User::create(['username'=>'admin','password'=>'secret']);

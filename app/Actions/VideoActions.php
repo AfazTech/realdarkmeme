@@ -17,7 +17,7 @@ final class VideoActions
      $body=trim((string)($data['caption_body']??''));
      $caption=RenderSettings::caption($body);
      if(mb_strlen($caption)>1024)
-         throw ValidationException::withMessages(['caption_body'=>'Caption and hashtags exceed the Telegram limit of 1,024 characters.']);
+         throw ValidationException::withMessages(['caption_body'=>'Caption, hashtags and footer exceed the Telegram limit of 1,024 characters.']);
      DB::transaction(function()use($video,$body,$caption,$expected) {
          $locked=Video::query()->whereKey($video->id)->lockForUpdate()->firstOrFail();
          $render=$locked->currentRender;
@@ -53,7 +53,7 @@ final class VideoActions
        if(array_key_exists('title',$input)&&$title!==$locked->title){
            $caption=RenderSettings::caption($title);
            if(mb_strlen($caption)>1024)
-               throw ValidationException::withMessages(['title'=>'The new title and hashtags exceed the Telegram caption limit of 1,024 characters.']);
+               throw ValidationException::withMessages(['title'=>'The new title, hashtags and footer exceed the Telegram caption limit of 1,024 characters.']);
            $changes['caption_body']=$title;
            $changes['caption']=$caption;
        }

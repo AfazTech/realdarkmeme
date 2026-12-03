@@ -74,6 +74,11 @@ class RenderSettings
     public static function caption(string $body): string
     {
         $tags=self::hashtags((string)Setting::fetch('hashtags',''));
-        return trim($body).(trim($body)!=='' && $tags!==''?"\n\n":'').$tags;
+        $footer=trim((string)Setting::fetch('caption_footer',''));
+        return self::composeCaption($body,$tags,$footer);
+    }
+    public static function composeCaption(string $body,string $tags,string $footer): string
+    {
+        return implode("\n\n",array_filter(array_map('trim',[$body,$tags,$footer]),fn($part)=>$part!==''));
     }
 }
