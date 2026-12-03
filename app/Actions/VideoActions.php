@@ -48,8 +48,16 @@ final class VideoActions
            throw ValidationException::withMessages(['video'=>'The original video must exist and the previous render must be complete.']);
        $this->checkVersion($locked,$expected);
        $title=array_key_exists('title',$input)?trim((string)($v['title']??'')):$locked->title;
-       // caption_body remains untouched: captions are edited and saved separately.
-       $locked->update(['title'=>$title,'overrides'=>$overrides,'status'=>'queued','progress'=>0,'error'=>null]);
+       $changes=['title'=>$title,'overrides'=>$overrides,'status'=>'queued','progress'=>0,'error'=>null];
+       // Update the draft caption, never a historical render/publication snapshot.
+       if(array_key_exists('title',$input)&&$title!==$locked->title){
+           $caption=RenderSettings::caption($title);
+           if(mb_strlen($caption)>1024)
+               throw ValidationException::withMessages(['title'=>'The new title and hashtags exceed the Telegram caption limit of 1,024 characters.']);
+           $changes['caption_body']=$title;
+           $changes['caption']=$caption;
+       }
+       $locked->update($changes);
        ProcessVideo::dispatch($locked->id)->onQueue('render')->afterCommit();
     });
     ActivityLog::record('video.remake','Video '.$video->id,$actor);

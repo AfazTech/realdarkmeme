@@ -58,12 +58,12 @@ final class StudioHandler
                 &&preg_match('/\nEdit ref: (title|caption):(\d+):(\d+)$/D',(string)($reply['text']??''),$m)&&$text!==''&&!str_starts_with($text,'/')){
                 $op=$m[1]==='title'?'remake':'caption';
                 $this->bridge->request($op,['telegram_id'=>$id,'video_id'=>(int)$m[2],'render_id'=>(int)$m[3],$m[1]=>$text]);
-                $this->detail($id,(int)$m[2],null,$op==='remake'?'Title updated; render queued.':'Caption saved.');return;
+                $this->detail($id,(int)$m[2],null,$op==='remake'?'Title and caption updated; render queued.':'Caption saved.');return;
             }
             if(preg_match('/^\/(title|caption)(?:@[A-Za-z0-9_]+)?\s+(\d+)\s+(\d+)\s+(.+)$/sD',$text,$m)){
                 $op=$m[1]==='title'?'remake':'caption';
                 $this->bridge->request($op,['telegram_id'=>$id,'video_id'=>(int)$m[2],'render_id'=>(int)$m[3],$m[1]=>$m[4]]);
-                $this->send($id,$op==='remake'?'Title updated; render queued.':'Caption saved.');
+                $this->send($id,$op==='remake'?'Title and caption updated; render queued.':'Caption saved.');
                 $this->detail($id,(int)$m[2]);return;
             }
             if(preg_match('/^\/video\s+(\d+)$/D',$text,$m)){$this->detail($id,(int)$m[1]);return;}

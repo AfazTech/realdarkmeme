@@ -63,7 +63,7 @@ class ManagementBotTest extends TestCase
         $this->assertNull($a->admin(123));
         $this->assertDatabaseCount('bot_pairings',0);
     }
-    public function test_video_actions_reject_stale_render_and_preserve_caption(): void {
+    public function test_video_actions_reject_stale_render_and_sync_caption(): void {
         Queue::fake();Storage::fake('private');
         $user=$this->admin();
         $c=Channel::create(['label'=>'Source','peer_id'=>'-1001234567890','enabled'=>true]);
@@ -76,7 +76,8 @@ class ManagementBotTest extends TestCase
         $this->assertSame('ready',$v->fresh()->status);
         app(VideoActions::class)->remake($v,['title'=>'New title'],$user->id,$r->id);
         $this->assertSame('queued',$v->fresh()->status);
-        $this->assertSame('old body',$v->fresh()->caption_body);
+        $this->assertSame('New title',$v->fresh()->caption_body);
+        $this->assertSame('New title',$v->fresh()->caption);
         Queue::assertPushed(\App\Jobs\ProcessVideo::class,1);
     }
     public function test_management_bot_and_sender_can_share_token_in_either_configuration_order(): void {

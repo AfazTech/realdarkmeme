@@ -83,7 +83,7 @@ class ManagementBotBridge extends Command
         $render=$v->currentRender;
         return ['id'=>$v->id,'title'=>mb_substr($v->title??$v->ocr_text??'Untitled video',0,300),
             'status'=>$v->status,'progress'=>$v->progress,'render_id'=>(int)($v->current_render_id??0),'version'=>$render?->version,
-            'approved'=>$render?->publications()->exists()??false,'channel'=>$v->channel?->label,'has_video'=>(bool)($render?->output_path??$v->source_path),'caption'=>mb_substr($render?->caption??$v->caption??'',0,1024),
+            'approved'=>$render?->publications()->exists()??false,'channel'=>$v->channel?->label,'has_video'=>(bool)($render?->output_path??$v->source_path),'caption'=>mb_substr($v->caption??$render?->caption??'',0,1024),
             'panel_url'=>rtrim(config('app.url'),'/').'/videos/'.$v->id];
     }
     private function preview(Video $v): array {

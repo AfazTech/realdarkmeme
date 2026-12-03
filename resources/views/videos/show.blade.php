@@ -38,20 +38,20 @@ $canPublish=$video->status==='ready' && $currentRender?->status==='ready' && $cu
 </section>
 <section class="surface" id="remake"><div class="box-heading"><div><span class="eyebrow">RE-EDIT</span><h3>Edit and Remake</h3></div><span class="section-tag">REMAKE</span></div>
 <form method="post" action="{{ route('videos.remake',$video) }}">@csrf
-<div class="field-group"><label class="field-label" for="title">Video title overlay</label><textarea dir="auto" id="title" name="title" class="field textarea" rows="3" maxlength="300" placeholder="Cover text">{{ old('title',$video->title) }}</textarea><small class="input-hint">Only the title and video settings affect Remake. Edit and save the caption separately in the review panel.</small></div>
+<div class="field-group"><label class="field-label" for="title">Video title overlay</label><textarea dir="auto" id="title" name="title" class="field textarea" rows="3" maxlength="300" placeholder="Cover text">{{ old('title',$video->title) }}</textarea><small class="input-hint">Changing the title replaces the caption text and keeps global hashtags.</small></div>
 <details class="accordion"><summary>Video-specific settings <span>↘</span></summary><div class="setting-fields">@foreach($schema as $key=>$spec)<div class="setting-item"><label for="s_{{ $key }}">{{ $spec[0] }}</label>
 @if($spec[1]==='boolean')<input type="hidden" name="settings[{{ $key }}]" value="0"><label class="toggle-label"><input type="checkbox" id="s_{{ $key }}" name="settings[{{ $key }}]" value="1" @checked(old('settings.'.$key,$initial[$key]??false))><span></span>Enabled</label>
 @elseif($spec[1]==='select')<select id="s_{{ $key }}" class="field" name="settings[{{ $key }}]">@foreach($spec[3] as $option)<option value="{{ $option }}" @selected((string)old('settings.'.$key,$initial[$key]??'')===(string)$option)>{{ $option }}</option>@endforeach</select>
 @else<input id="s_{{ $key }}" class="field" type="{{ $spec[1]==='color'?'color':(in_array($spec[1],['integer','number'])?'number':'text') }}" @if($spec[1]==='number') step="any" @elseif($spec[1]==='integer') step="1" @endif name="settings[{{ $key }}]" value="{{ old('settings.'.$key,$initial[$key]??'') }}" @if(isset($spec[4])) min="{{ $spec[3] }}" max="{{ $spec[4] }}" @endif>@endif</div>
 @endforeach</div></details>
-<div class="form-footer"><span>Rebuild video with updated title/settings. Saved caption is kept.</span><button class="btn btn-dark" type="submit" @disabled(!in_array($video->status,['ready','failed']))>Create new version <svg class="ico"><use href="#i-spark"/></svg></button></div>
+<div class="form-footer"><span>Title changes update the caption. Settings-only changes keep it.</span><button class="btn btn-dark" type="submit" @disabled(!in_array($video->status,['ready','failed']))>Create new version <svg class="ico"><use href="#i-spark"/></svg></button></div>
 </form></section>
 </div>
 <aside class="detail-side"><section class="surface publish-panel" id="publish"><span class="eyebrow">REVIEW & PUBLISH</span><h3>Publication approval</h3><p class="subparagraph">Review the current video and caption before approving publication.</p>
 @if($video->currentRender)
 <div class="info-row"><span>Current version</span><strong dir="ltr">V{{ $video->currentRender->version }}</strong></div>
 <div class="info-row"><span>Status</span>@include('components.status',['status'=>$video->currentRender->status])</div>
-<div class="caption-preview" dir="auto" id="captionText">{{ $currentRender->caption }}</div>
+<div class="caption-preview" dir="auto" id="captionText">{{ $video->status === 'ready' ? $currentRender->caption : ($video->caption ?? $currentRender->caption) }}</div>
 <div class="caption-toolbar"><button class="btn btn-subtle" type="button" data-copy="captionText">Copy caption</button><span>Version V{{ $currentRender->version }}</span></div>
 <div id="caption-editor" class="caption-editor">
  <div class="caption-editor-heading"><h4>Caption editor</h4><span class="section-tag">NO RE-RENDER</span></div>

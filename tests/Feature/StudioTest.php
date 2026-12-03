@@ -164,7 +164,7 @@ class StudioTest extends TestCase
             ->assertOk()->assertDontSee('name="caption_body"',false);
     }
 
-    public function test_title_only_remake_uses_saved_options_and_keeps_caption(): void
+    public function test_title_only_remake_uses_saved_options_and_syncs_caption(): void
     {
         Queue::fake(); Storage::fake('private');
         $admin=User::create(['username'=>'admin','password'=>'secret']);
@@ -174,14 +174,35 @@ class StudioTest extends TestCase
             'caption_body'=>'Already saved','caption'=>'Already saved',
             'overrides'=>['watermark_enabled'=>false]]);
         Storage::disk('private')->put('inputs/206.mp4',str_repeat('x',3000));
+        Setting::store('hashtags','#meme #video');
+        $render=Render::create(['video_id'=>$video->id,'version'=>1,'status'=>'ready','title'=>'Old title','caption'=>'Already saved']);
+        $video->update(['current_render_id'=>$render->id]);
         $this->actingAs($admin)->post(route('videos.remake',$video),['title'=>'New overlay'])
             ->assertSessionHas('ok');
         $fresh=$video->fresh();
         $this->assertSame('New overlay',$fresh->title);
-        $this->assertSame('Already saved',$fresh->caption_body);
-        $this->assertSame('Already saved',$fresh->caption);
+        $this->assertSame('New overlay',$fresh->caption_body);
+        $this->assertSame("New overlay\n\n#meme #video",$fresh->caption);
+        $this->assertSame('Already saved',$render->fresh()->caption);
         $this->assertSame(false,$fresh->overrides['watermark_enabled']);
         $this->assertSame('queued',$fresh->status);
+        Queue::assertPushed(ProcessVideo::class,1);
+    }
+
+
+    public function test_settings_only_remake_preserves_custom_caption(): void
+    {
+        Queue::fake(); Storage::fake('private');
+        $admin=User::create(['username'=>'admin','password'=>'secret']);
+        $channel=Channel::create(['peer_id'=>'-1001234567890','label'=>'Source','enabled'=>true]);
+        $video=Video::create(['channel_id'=>$channel->id,'telegram_message_id'=>207,
+            'source_path'=>'inputs/207.mp4','status'=>'ready','title'=>'Same title',
+            'caption_body'=>'Custom caption','caption'=>'Custom caption']);
+        Storage::disk('private')->put('inputs/207.mp4','fixture');
+        $this->actingAs($admin)->post(route('videos.remake',$video),['title'=>'Same title'])
+            ->assertSessionHas('ok');
+        $this->assertSame('Custom caption',$video->fresh()->caption_body);
+        $this->assertSame('Custom caption',$video->fresh()->caption);
         Queue::assertPushed(ProcessVideo::class,1);
     }
 
