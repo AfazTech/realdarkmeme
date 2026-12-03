@@ -20,7 +20,11 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array {
         return array_merge(parent::share($request),[
             'auth'=>fn()=>['username'=>$request->user()?->username],
-            'flash'=>fn()=>['ok'=>$request->session()->get('ok')],
+            'flash'=>Inertia::always(fn()=>[
+                'ok'=>$request->session()->get('ok'),
+                'notice_id'=>$request->session()->has('ok')||$request->session()->has('errors')
+                    ? (string) \Illuminate\Support\Str::uuid() : null,
+            ]),
         ]);
     }
 }

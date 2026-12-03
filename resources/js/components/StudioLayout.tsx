@@ -1,6 +1,7 @@
 import { Link, usePage, router } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
-export type StudioProps = {auth:{username:string|null};flash:{ok?:string|null};errors:Record<string,string>};
+import { ToastNotifications } from './ToastNotifications';
+export type StudioProps = {auth:{username:string|null};flash:{ok?:string|null;notice_id?:string|null};errors:Record<string,string>};
 const migrated = new Set(['/','/channels','/telegram','/bot','/videos','/queues','/senders','/settings','/settings/media','/app-settings','/app-settings/captions','/app-settings/security']);
 export function NavLink({href,children,className}:{href:string;children:ReactNode;className?:string}){
   const path=href.split(/[?#]/)[0];
@@ -32,7 +33,6 @@ export function StudioLayout({children}:{children:ReactNode}){
   const activePath=path.startsWith('/videos/')?'/videos':path.startsWith('/settings/')?'/settings':path==='/app-settings/captions'?'/app-settings':path;
   const title=groups.flatMap(g=>g.items).find(([href])=>href===activePath)?.[1]??'Studio';
   const username=props.auth?.username??'Admin';
-  const errors=Object.values(props.errors??{});
   return <div className="shell">
     <aside className={'sidebar'+(menu?' opened':'')}>
       <div className="brand"><span className="brand-mark"><span>R</span><i/></span><span className="brand-copy"><b>REALDARKMEME</b><small>CONTENT STUDIO <span className="ver">/ 3.0</span></small></span></div>
@@ -42,7 +42,8 @@ export function StudioLayout({children}:{children:ReactNode}){
       <div className="account-info"><div className="avatar">{username.slice(0,1).toUpperCase()}</div><div><strong>{username}</strong><small>Administrator</small></div><button className="icon-button logout" title="Sign out" aria-label="Sign out" onClick={()=>router.post('/logout')}><Icon name="logout"/></button></div></div>
     </aside>
     <div className="workarea"><header className="topbar"><div className="topbar-start"><button className="icon-button hamburger" aria-label="Open navigation" onClick={()=>setMenu(!menu)}><Icon name="menu"/></button><div className="breadcrumb">Studio <span>/</span> <strong>{title}</strong></div></div><div className="top-actions"><label className="theme-choice"><span>Theme</span><select aria-label="Color theme preference" value={theme} onChange={e=>setTheme(e.target.value as Theme)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><span className="top-date">{new Date().toLocaleDateString('en-US',{month:'short',day:'2-digit',year:'numeric'})}</span><span className="top-chip"><i/> REALDARKMEME</span></div></header>
-    <main className="content">{props.flash?.ok&&<div className="notice success" role="status"><Icon name="check"/>{props.flash.ok}</div>}{errors.length>0&&<div className="notice error" role="alert"><strong>Could not complete the request:</strong><ul>{errors.map((error,i)=><li key={i}>{error}</li>)}</ul></div>}{children}</main>
+    <main className="content">{children}</main>
+    <ToastNotifications/>
     <footer className="footer"><span>RealDarkMeme Content Studio</span><span>Laravel / Inertia / React</span></footer></div>
     <div className={'backdrop'+(menu?' visible':'')} onClick={()=>setMenu(false)}/>
   </div>;

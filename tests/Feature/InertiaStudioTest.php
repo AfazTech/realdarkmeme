@@ -78,4 +78,13 @@ class InertiaStudioTest extends TestCase
         \DB::table('jobs')->insert(['queue'=>'telegram','payload'=>json_encode(['displayName'=>'App\\Jobs\\TelegramAuthJob','private_data'=>Str::random(50)]),'attempts'=>0,'reserved_at'=>null,'available_at'=>time(),'created_at'=>time()]);
         $this->get('/queues?tab=jobs',$this->inertiaHeaders())->assertOk()->assertJsonPath('props.jobs.data.0.name','TelegramAuthJob')->assertJsonMissingPath('props.jobs.data.0.payload')->assertDontSee('private_data');
     }
+    public function test_flash_notification_has_unique_id_and_clears_on_partial_reload(): void {
+        $this->actingAs($this->admin());
+        $this->withSession(['ok'=>'Channel verification queued.','_flash'=>['old'=>['ok'],'new'=>[]]])->get('/channels',$this->inertiaHeaders())
+            ->assertOk()->assertJsonPath('props.flash.ok','Channel verification queued.')
+            ->assertJsonStructure(['props'=>['flash'=>['notice_id']]]);
+        $this->get('/channels',array_merge($this->inertiaHeaders(),[
+            'X-Inertia-Partial-Component'=>'Channels','X-Inertia-Partial-Data'=>'channels,operation'
+        ]))->assertOk()->assertJsonPath('props.flash.ok',null)->assertJsonPath('props.flash.notice_id',null);
+    }
 }

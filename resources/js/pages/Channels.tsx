@@ -2,7 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { Icon } from '../components/StudioLayout';
 type Source={id:number;label:string;peer_id:string;enabled:boolean;videos_count:number;access_status:string;access_checked_at:string|null};
-type Operation={busy:boolean;ok?:boolean;message?:string}|null;
+type Operation={id?:string;busy:boolean;ok?:boolean;message?:string}|null;
 function ChannelRow({channel,busy}:{channel:Source;busy:boolean}){
  const form=useForm({label:channel.label,enabled:channel.enabled});
  const check=useForm({});
@@ -13,7 +13,7 @@ export default function Channels({channels,operation}:{channels:Source[];operati
  const form=useForm({label:'',peer_id:''});
  useEffect(()=>{if(!operation?.busy)return;const t=window.setInterval(()=>router.reload({only:['channels','operation'],showProgress:false}),2500);return ()=>clearInterval(t);},[operation?.busy]);
  return <><Head title="Source Channels"/><div className="page-intro"><div><span className="eyebrow">TELEGRAM / SOURCES</span><h1>Source Channels <span className="soft-dot">.</span></h1><p>Only new videos from enabled channels enter the queue.</p></div><span className="small-counter">{channels.length} channels</span></div>
- {operation?.busy?<div className="helper-note" role="status"><b>Checking Telegram channel...</b><p>Status updates automatically.</p></div>:operation?.message&&<div className={operation.ok?'helper-note':'inline-error'} role="status">{operation.message}</div>}
+ {operation?.busy&&<div className="helper-note" role="status"><b>Checking Telegram channel...</b><p>Status updates automatically.</p></div>}
  <div className="two-col"><section className="surface"><div className="box-heading"><div><span className="eyebrow">ACTIVE SOURCES</span><h3>Configured sources</h3></div></div>{channels.length?channels.map(channel=><ChannelRow key={channel.id} channel={channel} busy={!!operation?.busy}/>):<div className="empty-inline">No channels added yet.</div>}</section>
  <section className="surface"><span className="eyebrow">NEW SOURCE</span><h3>Add a source channel</h3><p className="subparagraph">Use a public username or the numeric peer ID for private channels. Usernames are resolved by the connected account.</p><form onSubmit={e=>{e.preventDefault();form.post('/channels',{preserveScroll:true,onSuccess:()=>form.reset()});}}><label className="field-label" htmlFor="source-label">Display name</label><input id="source-label" className="field" value={form.data.label} onChange={e=>form.setData('label',e.target.value)} required maxLength={120} placeholder="e.g. Daily Memes"/><label className="field-label" htmlFor="source-peer">Channel username or peer ID</label><input id="source-peer" className="field" value={form.data.peer_id} onChange={e=>form.setData('peer_id',e.target.value)} dir="ltr" required maxLength={80} placeholder="@channel or -1001234567890"/><button className="btn btn-dark wide" disabled={form.processing||!!operation?.busy}>{form.processing?'Adding...':'Add channel'}<Icon name="arrow"/></button></form><div className="helper-note"><b>Channel access</b><p>The account must be a member with read access. The studio never joins channels automatically.</p></div></section></div></>;
 }
