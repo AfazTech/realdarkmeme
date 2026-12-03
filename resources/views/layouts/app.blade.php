@@ -8,19 +8,7 @@
  <link rel="stylesheet" href="{{ asset('assets/studio.css').'?v=2.8' }}">
  <link rel="stylesheet" href="{{ asset('assets/theme.css').'?v=2.7' }}">
  <link rel="stylesheet" href="{{ asset('assets/queue-monitor.css').'?v=2.7' }}">
- <script>
- (function () {
-   try {
-     var preference=localStorage.getItem('rdm.theme')||'system';
-     if (!['light','dark','system'].includes(preference)) preference='system';
-     var dark=window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-     document.documentElement.setAttribute('data-theme',preference==='system'?(dark?'dark':'light'):preference);
-     document.documentElement.style.colorScheme=preference==='dark'||(preference==='system'&&dark)?'dark':'light';
-   } catch (_) {
-     document.documentElement.setAttribute('data-theme','light');
-   }
- })();
- </script>
+ <script src="{{ asset('assets/preferences.js').'?v=1' }}"></script>
 </head>
 <body class="studio">
 <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -67,7 +55,7 @@
   </div>
  </aside>
  <div class="workarea">
-  <header class="topbar"><div class="topbar-start"><button type="button" id="mobileMenu" class="icon-button hamburger" aria-label="Open navigation"><svg class="ico"><use href="#i-menu"/></svg></button><div class="breadcrumb">Studio <span>/</span> <strong>@yield('title','Dashboard')</strong></div></div><div class="top-actions"><label class="theme-choice" for="themePreference"><span>Theme</span><select id="themePreference" aria-label="Color theme preference"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><span class="top-date">{{ now()->format('M d, Y') }}</span><span class="top-chip"><i></i> REALDARKMEME</span></div></header>
+  <header class="topbar"><div class="topbar-start"><button type="button" id="mobileMenu" class="icon-button hamburger" aria-label="Open navigation"><svg class="ico"><use href="#i-menu"/></svg></button><div class="breadcrumb">Studio <span>/</span> <strong>@yield('title','Dashboard')</strong></div></div><div class="top-actions"><label class="theme-choice" for="themePreference"><span>Theme</span><select id="themePreference" data-theme-preference aria-label="Color theme preference"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><span class="top-date">{{ now()->format('M d, Y') }}</span><span class="top-chip"><i></i> REALDARKMEME</span></div></header>
   <main class="content">
    @if(session('ok'))<div class="notice success"><svg class="ico"><use href="#i-check"/></svg>{{ session('ok') }}</div>@endif
    @if($errors->any())<div class="notice error"><strong>Could not complete the request:</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
@@ -77,5 +65,5 @@
  </div>
 </div>
 <div class="backdrop" id="mobileBackdrop"></div>
-<script src="{{ asset('assets/studio.js').'?v=2.9' }}" defer></script>
+<script src="{{ asset('assets/studio.js').'?v=3.0' }}" defer></script>
 </body></html>

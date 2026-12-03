@@ -1,26 +1,14 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
- <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico').'?v=1' }}"><link rel="apple-touch-icon" href="{{ asset('assets/rdm-icon.png') }}"><link rel="stylesheet" href="{{ asset('assets/brand.css').'?v=1' }}">
+ <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico').'?v=1' }}"><link rel="apple-touch-icon" href="{{ asset('assets/rdm-icon.png') }}"><link rel="stylesheet" href="{{ asset('assets/brand.css').'?v=2' }}">
 
  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="theme-color" content="#161c22"><title>RealDarkMeme</title>
  <link rel="stylesheet" href="{{ asset('assets/studio.css').'?v=2.8' }}">
  <link rel="stylesheet" href="{{ asset('assets/theme.css').'?v=2.7' }}">
  <link rel="stylesheet" href="{{ asset('assets/queue-monitor.css').'?v=2.7' }}">
- <script>
- (function () {
-   try {
-     var preference=localStorage.getItem('rdm.theme')||'system';
-     if (!['light','dark','system'].includes(preference)) preference='system';
-     var dark=window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-     document.documentElement.setAttribute('data-theme',preference==='system'?(dark?'dark':'light'):preference);
-     document.documentElement.style.colorScheme=preference==='dark'||(preference==='system'&&dark)?'dark':'light';
-   } catch (_) {
-     document.documentElement.setAttribute('data-theme','light');
-   }
- })();
- </script>
+ <script src="{{ asset('assets/preferences.js').'?v=1' }}"></script>
 
  @viteReactRefresh
  @vite('resources/js/app.tsx')

@@ -1,6 +1,7 @@
 import { Link, usePage, router } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ToastNotifications } from './ToastNotifications';
+import { ThemeSelect } from './Preferences';
 export type StudioProps = {auth:{username:string|null};flash:{ok?:string|null;notice_id?:string|null};errors:Record<string,string>};
 const migrated = new Set(['/','/channels','/telegram','/bot','/videos','/queues','/senders','/settings','/settings/media','/app-settings','/app-settings/captions','/app-settings/security']);
 export function NavLink({href,children,className}:{href:string;children:ReactNode;className?:string}){
@@ -13,21 +14,10 @@ const groups=[
   {label:'CONNECTIONS & DELIVERY',items:[['/telegram','Telegram Account','telegram'],['/bot','Management Bot','telegram'],['/senders','Senders','upload']]},
   {label:'SETTINGS',items:[['/settings','Studio Settings','spark'],['/app-settings','App Settings','settings'],['/app-settings/security','Admin Security','check']]},
 ];
-type Theme='system'|'light'|'dark';
-function readTheme():Theme {try{const v=localStorage.getItem('rdm.theme');return v==='light'||v==='dark'?v:'system';}catch{return 'system';}}
 export function StudioLayout({children}:{children:ReactNode}){
   const {url,props}=usePage<StudioProps>();
   const path=url.split('?')[0];
   const [menu,setMenu]=useState(false);
-  const [theme,setTheme]=useState<Theme>(readTheme);
-  useEffect(()=>{
-    const media=window.matchMedia('(prefers-color-scheme: dark)');
-    const apply=()=>{const actual=theme==='system'?(media.matches?'dark':'light'):theme;document.documentElement.dataset.theme=actual;document.documentElement.style.colorScheme=actual;};
-    apply();
-    try{localStorage.setItem('rdm.theme',theme);}catch{}
-    media.addEventListener('change',apply);
-    return ()=>media.removeEventListener('change',apply);
-  },[theme]);
   useEffect(()=>{setMenu(false);},[path]);
   useEffect(()=>{document.body.classList.toggle('menu-open',menu);return ()=>document.body.classList.remove('menu-open');},[menu]);
   const activePath=path.startsWith('/videos/')?'/videos':path.startsWith('/settings/')?'/settings':path==='/app-settings/captions'?'/app-settings':path;
@@ -41,7 +31,7 @@ export function StudioLayout({children}:{children:ReactNode}){
       <div className="sidebar-bottom"><div className="sidebar-note"><span className="alive-dot"/><b>Studio engine</b><small>Laravel / FFmpeg / OCR</small></div>
       <div className="account-info"><div className="avatar">{username.slice(0,1).toUpperCase()}</div><div><strong>{username}</strong><small>Administrator</small></div><button className="icon-button logout" title="Sign out" aria-label="Sign out" onClick={()=>router.post('/logout')}><Icon name="logout"/></button></div></div>
     </aside>
-    <div className="workarea"><header className="topbar"><div className="topbar-start"><button className="icon-button hamburger" aria-label="Open navigation" onClick={()=>setMenu(!menu)}><Icon name="menu"/></button><div className="breadcrumb">Studio <span>/</span> <strong>{title}</strong></div></div><div className="top-actions"><label className="theme-choice"><span>Theme</span><select aria-label="Color theme preference" value={theme} onChange={e=>setTheme(e.target.value as Theme)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><span className="top-date">{new Date().toLocaleDateString('en-US',{month:'short',day:'2-digit',year:'numeric'})}</span><span className="top-chip"><i/> REALDARKMEME</span></div></header>
+    <div className="workarea"><header className="topbar"><div className="topbar-start"><button className="icon-button hamburger" aria-label="Open navigation" onClick={()=>setMenu(!menu)}><Icon name="menu"/></button><div className="breadcrumb">Studio <span>/</span> <strong>{title}</strong></div></div><div className="top-actions"><ThemeSelect/><span className="top-date">{new Date().toLocaleDateString('en-US',{month:'short',day:'2-digit',year:'numeric'})}</span><span className="top-chip"><i/> REALDARKMEME</span></div></header>
     <main className="content">{children}</main>
     <ToastNotifications/>
     <footer className="footer"><span>RealDarkMeme Content Studio</span><span>Laravel / Inertia / React</span></footer></div>
