@@ -316,9 +316,15 @@ def write_title(cover_file, title, font_file, emoji_font=None, font_size=None,
     emoji_path = emoji_font_path(emoji_font) if needs_emoji else None
     color = (*ImageColor.getrgb(title_color), 255)
 
-    def layout(size):
+    # OCR may produce more hard line breaks than the configured cover allows.
+    # Preserve explicit line breaks when possible; auto-size can reflow the text
+    # without dropping words or changing the stored title/caption.
+    title = title.strip()
+    reflowed = ' '.join(title.split())
+
+    def layout(size, text=title):
         font = ImageFont.truetype(font_file, size)
-        lines = wrap(title, draw, font, emoji_path, max_w)
+        lines = wrap(text, draw, font, emoji_path, max_w)
         line_height = round(size * 1.18)
         if (len(lines) > title_max_lines or len(lines) * line_height > max_h
                 or any(title_width(draw, line, font, emoji_path) > max_w for line in lines)):
@@ -327,8 +333,14 @@ def write_title(cover_file, title, font_file, emoji_font=None, font_size=None,
 
     if font_size is None:
         default_size = max(12, round(90 * scale))
-        selected = next((candidate for size in range(default_size, 11, -1)
-                         if (candidate := layout(size)) is not None), None)
+        def auto_layout(text):
+            return next((candidate for size in range(default_size, 11, -1)
+                         if (candidate := layout(size, text)) is not None), None)
+
+        # If hard breaks alone exceed the limit, no font size can fix them.
+        selected = auto_layout(title) if len(title.splitlines()) <= title_max_lines else None
+        if selected is None and reflowed != title:
+            selected = auto_layout(reflowed)
         if selected is None:
             raise ValueError('Title does not fit in the cover. Try shorter text or a wider panel.')
     else:
