@@ -29,7 +29,7 @@ class TelegramController extends Controller
     public function index(TelegramAuthState $auth)
     {
         $snapshot = $auth->read();
-        return view('telegram.index', [
+        $data = [
             'exists' => $snapshot['exists'],
             'state' => $snapshot['state'],
             'me' => $snapshot['me'],
@@ -39,7 +39,8 @@ class TelegramController extends Controller
             'operation_message' => $snapshot['message'],
             'api_id' => TelegramCredentials::apiId(),
             'credentials_set' => TelegramCredentials::configured(),
-        ]);
+        ];
+        return config('frontend.inertia') ? \Inertia\Inertia::render('Telegram',$data) : view('telegram.index',$data);
     }
 
     /** Polled by the page; never calls MadelineProto. */

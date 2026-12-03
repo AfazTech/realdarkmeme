@@ -6,9 +6,23 @@
 
 > **وضعیت:** سورس Laravel و موتور رندر کامل داخل پروژه است. `vendor/` و `composer.lock` در محیط ساخت تولید نشده اند، چون دسترسی به Composer/Packagist در این محیط برقرار نبود. تست Syntax PHP/JavaScript/Python انجام شده؛ تست یکپارچه Laravel/Telegram باید بعد از `composer install` روی سرور انجام شود. **این پروژه را بدون تست، مستقیما جایگزین نسخه Production نکن.**
 
+## React migration (phase 1)
+The Inertia 3 / React 19 / TypeScript frontend is opt-in while the remaining Blade pages are migrated. The existing Laravel routes, auth, database, Telegram sessions and workers are unchanged.
+
+```bash
+composer install
+npm ci
+npm run typecheck
+npm run build
+```
+
+Use Node.js 24 LTS for asset builds. Set `RDM_INERTIA=true` in the environment and refresh Laravel's config cache to enable React for Login, Dashboard, Source Channels and Telegram Account. Navigation and forms between these migrated pages use Inertia; unmigrated pages still use their original Blade layout. Dashboard health updates every 15 seconds and pending Telegram/channel operations poll without a full reload. Set the flag to false and refresh config cache to return to the original UI. Deploy built assets alongside the PHP code; no Node process is required in production.
+
+Run PHPUnit with dev dependencies installed to verify both the legacy paths and opt-in Inertia responses. The migration is not complete until the video library, video detail, queue monitor, senders and settings pages are converted and tested.
+
 ## امکانات
 
-- Laravel 13 + Blade + CSS اختصاصی + JS ساده؛ بدون Vue/React، بدون Vite/npm و بدون قالب ادمین آماده.
+- Laravel 13 + Blade (legacy) + Inertia/React (opt-in) + CSS اختصاصی؛ بدون قالب ادمین آماده.
 - لاگین مدیریت با Session/CSRF/Throttling، هش امن رمز، تغییر رمز با هر طول غیرخالی.
 - اتصال یک حساب تلگرام از مرورگر با MadelineProto و دریافت فقط ویدیوهای پست های جدید از Channel Peer ID های فعال.
 - آرشیو ویدیو، وضعیت دانلود/صف/رندر/آماده/خطا، نمایش خروجی و دانلود امن از مسیر خصوصی.

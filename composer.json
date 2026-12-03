@@ -5,10 +5,11 @@
   "license": "proprietary",
   "require": {
     "php": "^8.3",
-    "laravel/framework": "^13.0",
-    "laravel/tinker": "^3.0",
+    "afaztech/neili": "^3.1",
     "danog/madelineproto": "^8.21",
-    "afaztech/neili": "^3.1"
+    "inertiajs/inertia-laravel": "^3.8",
+    "laravel/framework": "^13.0",
+    "laravel/tinker": "^3.0"
   },
   "require-dev": {
     "fakerphp/faker": "^1.24",

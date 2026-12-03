@@ -1,0 +1,9 @@
+import { Head, useForm } from '@inertiajs/react';
+import { useEffect, type ReactNode } from 'react';
+function Login(){
+ const form=useForm({username:'',password:''});
+ useEffect(()=>{document.body.classList.add('auth-body');return()=>document.body.classList.remove('auth-body');},[]);
+ return <><Head title="Sign In"/><div className="auth-scene"><div className="auth-intro"><div className="auth-brand">R<span>.</span>D<span>.</span>M</div><span className="auth-overline">CONTENT OPERATIONS PLATFORM</span><h1>Every video.<br/><em>Ready to publish.</em></h1><p>From Telegram collection to cover design, rendering, review and publishing.</p><div className="auth-pattern">01 / COLLECT　02 / CREATE　03 / PUBLISH</div></div><div className="auth-right"><div className="auth-box"><span className="eyebrow">WELCOME BACK</span><h2>Sign in to Studio</h2><p>Use your administrator credentials to access the workspace.</p>{Object.values(form.errors).map((error,i)=><div className="notice error" key={i}>{error}</div>)}<form onSubmit={e=>{e.preventDefault();form.post('/login',{onFinish:()=>form.reset('password')});}}><label className="field-label" htmlFor="username">Username</label><input className="field" id="username" value={form.data.username} onChange={e=>form.setData('username',e.target.value)} autoComplete="username" required autoFocus placeholder="admin"/><label className="field-label" htmlFor="password">Password</label><input className="field" id="password" type="password" value={form.data.password} onChange={e=>form.setData('password',e.target.value)} autoComplete="current-password" required/><button type="submit" className="btn btn-dark wide" disabled={form.processing}>Sign in <span>→</span></button></form><div className="auth-foot">REALDARKMEME · PRIVATE STUDIO</div></div></div></div></>;
+}
+Login.layout=(page:ReactNode)=>page;
+export default Login;

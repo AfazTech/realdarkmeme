@@ -10,7 +10,11 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 class ChannelController extends Controller
 {
- public function index(){return view('channels.index',['channels'=>Channel::withCount('videos')->latest()->get(),'operation'=>Cache::get(CheckSourceChannel::key(auth()->id()))]);}
+ public function index(){
+    $data=['channels'=>Channel::withCount('videos')->latest()->get(),'operation'=>Cache::get(CheckSourceChannel::key(auth()->id()))];
+    if(config('frontend.inertia')) return \Inertia\Inertia::render('Channels',$data);
+    return view('channels.index',$data);
+ }
  public function store(Request $r){
     $v=$r->validate(['peer_id'=>'required|string|max:80','label'=>'required|string|max:120']);
     $v['peer_id']=trim($v['peer_id']);
