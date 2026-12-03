@@ -10,7 +10,7 @@ use Throwable;
 /** A CLI-only boundary around MadelineProto user authorization. */
 class TelegramAuth extends Command
 {
-    protected $signature = 'rdm:telegram-auth {action : status|phone|code|password|logout}';
+    protected $signature = 'rdm:telegram-auth {action : status|phone|code|password|logout|channel}';
     protected $description = 'Internal CLI bridge for manual Telegram authorization';
     private const MARKER = 'RDM_AUTH_RESULT:';
 
@@ -40,7 +40,7 @@ class TelegramAuth extends Command
 
     private function handleAction(string $action, array $payload): array
     {
-        if (!in_array($action, ['status', 'phone', 'code', 'password', 'logout'], true)) {
+        if (!in_array($action, ['status', 'phone', 'code', 'password', 'logout', 'channel'], true)) {
             return ['ok' => false, 'state' => 'unknown', 'message' => 'Invalid authorization action.'];
         }
         $path = storage_path('app/private/telegram/account.madeline');
@@ -63,6 +63,32 @@ class TelegramAuth extends Command
         $current = $api->getAuthorization();
 
         switch ($action) {
+            case 'channel':
+                if ($current !== API::LOGGED_IN) return ['ok'=>false,'state'=>'not_connected','access'=>'unknown','message'=>'Connect the Telegram account first.'];
+                $peer=$payload['peer']??'';
+                if (!is_string($peer) || !preg_match('/^(?:-100[0-9]{5,20}|@[A-Za-z][A-Za-z0-9_]{3,31})$/D',$peer)) {
+                    return ['ok'=>false,'state'=>'connected','access'=>'unknown','message'=>'Invalid channel identifier.'];
+                }
+                $id='';
+                try {
+                    $info=$api->getInfo($peer);
+                    if (!in_array($info['type']??'', ['channel','supergroup'], true)) {
+                        return ['ok'=>false,'state'=>'connected','access'=>'unknown','message'=>'This peer is not a channel or supergroup.'];
+                    }
+                    $id=(string)$info['bot_api_id'];
+                    $member=$api->channels->getParticipant(channel:$id,participant:'me',floodWaitLimit:0);
+                    $participant=$member['participant']??[];
+                    $joined=in_array($participant['_']??'', ['channelParticipant','channelParticipantSelf','channelParticipantAdmin','channelParticipantCreator'],true)
+                        || (($participant['_']??'')==='channelParticipantBanned' && empty($participant['left']) && empty($participant['banned_rights']['view_messages']));
+                    if (!$joined) return ['ok'=>false,'state'=>'connected','peer_id'=>$id,'access'=>'no_access','message'=>'Account is not a member with read access.'];
+                    $api->messages->getHistory(peer:$id,limit:1,floodWaitLimit:0);
+                    return ['ok'=>true,'state'=>'connected','peer_id'=>$id,'access'=>'accessible','message'=>'Membership and read access verified.'];
+                } catch (Throwable $e) {
+                    $error=strtoupper($e->getMessage());
+                    $denied=str_contains($error,'USER_NOT_PARTICIPANT')||str_contains($error,'CHANNEL_PRIVATE')||str_contains($error,'USER_BANNED_IN_CHANNEL');
+                    return ['ok'=>false,'state'=>'connected','peer_id'=>$id,'access'=>$denied?'no_access':'unknown','message'=>$denied?'Account does not have channel access.':'Could not verify this channel. Check the identifier, membership and Telegram connectivity.'];
+                }
+
             case 'status':
                 return $this->snapshot($api, $exists);
 

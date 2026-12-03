@@ -74,3 +74,5 @@ html[lang="en"]{direction:ltr} .caption-preview,.ocr-block,textarea[name="title"
 #ip-allowlist .field[type=password]{max-width:420px}
 @media(max-width:1150px){.settings-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.settings-home-grid{grid-template-columns:1fr}.settings-home-card{min-height:165px;padding:20px}}
+
+.health-panel{margin-top:22px}.health-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.health-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.health-item{display:flex;flex-direction:column;align-items:flex-start;gap:6px;border:1px solid var(--line,#dce2e5);border-radius:12px;padding:14px;min-width:0}.health-item>span:first-child{font-weight:600}.health-item small{opacity:.72;font-size:11px}.health-item .status{white-space:normal}.health-panel>.subparagraph{margin:12px 0 0}

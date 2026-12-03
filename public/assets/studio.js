@@ -30,6 +30,7 @@
     else if(media.addListener)media.addListener(apply);}
 })();
 document.addEventListener('DOMContentLoaded', function(){
+  if (document.querySelector('[data-channel-pending]')) window.setTimeout(()=>window.location.reload(), 2500);
   const sidebar = document.getElementById('sidebar');
   const backdrop = document.getElementById('mobileBackdrop');
   const menu = document.getElementById('mobileMenu');

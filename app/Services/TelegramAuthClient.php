@@ -17,7 +17,7 @@ class TelegramAuthClient
     /** @return array{ok:bool,state:string,exists?:bool,me?:array|null,message?:string} */
     public function run(string $action, array $payload = []): array
     {
-        if (!in_array($action, ['status', 'phone', 'code', 'password', 'logout'], true)) {
+        if (!in_array($action, ['status', 'phone', 'code', 'password', 'logout', 'channel'], true)) {
             throw new RuntimeException('Unsupported Telegram authorization action.');
         }
 

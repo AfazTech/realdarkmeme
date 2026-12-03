@@ -6,7 +6,7 @@ namespace App\Telegram;
 use App\Jobs\ProcessVideo;
 use App\Models\{Video,Channel,ActivityLog};
 use danog\MadelineProto\SimpleEventHandler;
-use danog\MadelineProto\EventHandler\Attributes\Handler;
+use danog\MadelineProto\EventHandler\Attributes\{Handler,Cron};
 use danog\MadelineProto\EventHandler\Message\ChannelMessage;
 use danog\MadelineProto\EventHandler\Media\Document;
 use danog\MadelineProto\EventHandler\Media\Video as TelegramVideo;
@@ -17,6 +17,13 @@ use Throwable;
 /** Dedicated long-running MTProto listener. Only approved source channels and video media. */
 final class VideoEventHandler extends SimpleEventHandler
 {
+    #[Cron(period: 15)]
+    public function recordHeartbeat(): void
+    {
+        // The heartbeat is emitted by the running event handler, not by systemd.
+        touch(storage_path('app/private/telegram/listener.heartbeat'));
+    }
+
     #[Handler]
     public function incomingVideo(Incoming&ChannelMessage&HasMedia $message): void
     {

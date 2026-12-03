@@ -6,6 +6,7 @@ class DashboardController extends Controller
 {
  public function index(){
    return view('dashboard',[
+      'health'=>app(\App\Services\StudioHealthStatus::class)->snapshot(),
       'total'=>Video::count(),'ready'=>Video::where('status','ready')->count(),
       'processing'=>Video::whereIn('status',['downloading','queued','processing'])->count(),
       'published'=>Publication::where('status','sent')->count(),

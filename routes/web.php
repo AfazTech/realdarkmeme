@@ -21,6 +21,7 @@ Route::middleware(['admin.ip','auth'])->group(function(){
  Route::post('/publications/{publication}/retry',[PublicationController::class,'retry'])->name('publications.retry');
  Route::get('/channels',[ChannelController::class,'index'])->name('channels.index');
  Route::post('/channels',[ChannelController::class,'store'])->name('channels.store');
+ Route::post('/channels/{channel}/check',[ChannelController::class,'check'])->middleware('throttle:10,1')->name('channels.check');
  Route::patch('/channels/{channel}',[ChannelController::class,'update'])->name('channels.update');
  Route::delete('/channels/{channel}',[ChannelController::class,'destroy'])->name('channels.destroy');
  Route::get('/settings',[SettingsController::class,'index'])->name('settings.index');

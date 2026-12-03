@@ -2,7 +2,7 @@
 @section('title','Telegram Account')
 @section('content')
 <div class="page-intro"><div><span class="eyebrow">TELEGRAM / SOURCE ACCOUNT</span><h1>Telegram Account <span class="soft-dot">.</span></h1><p>Connect the user account used by MadelineProto to monitor your source channels.</p></div></div>
-<div class="two-col"><section class="surface">
+<div><section class="surface">
   <div class="box-heading"><div><span class="eyebrow">ACCOUNT CONNECTION</span><h3>Sign in from the studio</h3></div>
   <details class="tg-api-config" @if(!$credentials_set) open @endif>
     <summary><strong>Telegram API credentials</strong> <span>{{ $credentials_set ? 'Configured' : 'Required before first sign-in' }}</span></summary>
@@ -50,12 +50,5 @@
    <form method="post" action="{{ route('telegram.login.phone') }}">@csrf<label class="field-label" for="tg_phone">Phone number (international format)</label><input class="field" type="tel" id="tg_phone" name="phone" dir="ltr" value="{{ old('phone') }}" placeholder="+491234567890" pattern="\+[1-9][0-9]{6,14}" required autocomplete="tel"><button class="btn btn-dark wide" type="submit" @disabled(!$credentials_set || $busy)>Send login code <svg class="ico"><use href="#i-telegram"/></svg></button></form>
   @endif
 </section>
-<section class="surface"><span class="eyebrow">SETUP CHECKLIST</span><h3>Connect your source account</h3>
-  <div class="step"><span>01</span><div><b>Sign in</b><small>Phone, verification code and two-step password if enabled</small></div></div>
-  <div class="step"><span>02</span><div><b>Add sources</b><small>Define the Telegram channels to monitor</small></div></div>
-  <div class="step"><span>03</span><div><b>Start the listener</b><small>Run <code>php artisan rdm:listen</code> once connected</small></div></div>
-  <div class="step"><span>04</span><div><b>Review incoming videos</b><small>Only new videos from enabled channels are collected</small></div></div>
-  <div class="helper-note"><b>Security &amp; session</b><p>Credentials are sent directly to MadelineProto, not saved in the application database. Telegram session files stay in private storage. Keep the admin panel behind HTTPS.</p></div>
-  <a class="text-link" href="{{ route('channels.index') }}">Manage source channels <svg class="ico"><use href="#i-arrow"/></svg></a>
-</section></div>
+</div>
 @endsection
