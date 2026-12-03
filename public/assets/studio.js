@@ -61,3 +61,18 @@ document.addEventListener('DOMContentLoaded', function(){
     if(hint && input.files.length)hint.textContent=input.files[0].name;
   }));
 });
+
+document.addEventListener('DOMContentLoaded',()=>{
+  const dialog=document.getElementById('publish-confirm-dialog');
+  if(!dialog)return;
+  document.querySelectorAll('[data-open-publish-dialog]').forEach(button=>button.addEventListener('click',()=>dialog.showModal()));
+  dialog.querySelectorAll('[data-close-publish-dialog]').forEach(button=>button.addEventListener('click',()=>dialog.close()));
+  const form=document.getElementById('publish-confirm-form');
+  let submitted=false;
+  form?.addEventListener('submit',event=>{
+    if(submitted){event.preventDefault();return;}
+    submitted=true;
+    dialog.querySelectorAll('button').forEach(button=>button.disabled=true);
+  });
+  dialog.addEventListener('cancel',event=>{if(submitted)event.preventDefault();});
+});

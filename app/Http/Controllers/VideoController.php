@@ -38,7 +38,7 @@ class VideoController extends Controller
           'error'=>\App\Support\StudioPage::safeError($video->error),'ocr'=>$video->ocr_text,'caption_body'=>$video->caption_body??$video->ocr_text??'','caption'=>$video->caption,
           'preview'=>$current?->status==='ready'?route('videos.file',[$video,'output','version'=>$current->version],false):($video->source_path?route('videos.file',[$video,'source'],false):null),
           'poster'=>$current?->status==='ready'&&$current->poster_path?route('videos.file',[$video,'poster','version'=>$current->version],false):null,
-          'current'=>$current?['version'=>$current->version,'status'=>$current->status,'caption'=>$current->caption,'publications'=>$current->publications->map(\App\Support\StudioPage::publication(...))]:null,
+          'current'=>$current?['id'=>$current->id,'version'=>$current->version,'status'=>$current->status,'caption'=>$current->caption,'publications'=>$current->publications->map(\App\Support\StudioPage::publication(...))]:null,
           'renders'=>$video->renders->map(fn($r)=>['version'=>$r->version,'status'=>$r->status,'date'=>$r->created_at?->toDateTimeString()])],
         'schema'=>RenderSettings::schema(),'initial'=>array_replace(RenderSettings::current(),$video->overrides??[])
       ]);

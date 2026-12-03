@@ -82,3 +82,16 @@ html[lang="en"]{direction:ltr} .caption-preview,.ocr-block,textarea[name="title"
 .library-grid .video-cover{height:auto;aspect-ratio:9/16;background:#161c22}
 .library-grid .video-cover img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
 .library-status{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+
+.studio-confirm-dialog{box-sizing:border-box;width:min(460px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:24px;border:1px solid var(--border);border-radius:16px;background:var(--surface,#fff);color:var(--ink);box-shadow:0 20px 70px #0005}
+.studio-confirm-dialog::backdrop{background:rgba(8,15,20,.62);backdrop-filter:blur(3px)}
+.studio-confirm-heading{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px}
+.studio-confirm-icon{width:44px;height:44px;display:grid;place-items:center;background:var(--accent-soft,#f7eee7);color:var(--accent);border-radius:12px}
+.studio-confirm-icon svg{width:23px;height:23px}
+.studio-confirm-close{background:none;border:0;color:var(--muted);font-size:25px;line-height:1;cursor:pointer;padding:4px 8px}
+.studio-confirm-dialog h2{font-size:19px;line-height:1.4;margin:0 0 12px;color:var(--ink)}
+.studio-confirm-content{font-size:13px;line-height:1.7;color:var(--muted)}
+.studio-confirm-content p{margin:0 0 12px}
+.studio-confirm-summary{padding:12px;border:1px solid var(--border);border-radius:10px;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto}
+.studio-confirm-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
+@media(max-width:480px){.studio-confirm-dialog{padding:18px}.studio-confirm-actions>.btn{flex:1}}

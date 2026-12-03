@@ -18,9 +18,7 @@ $canPublish=$video->status==='ready' && $currentRender?->status==='ready' && $cu
  <div class="review-banner-copy"><span class="eyebrow">READY FOR APPROVAL</span><strong>Ready to publish</strong><small>Review and save the caption, then send this version to enabled senders.</small></div>
  <div class="review-banner-actions">
   <a href="#caption-editor" class="btn btn-subtle">Edit caption</a>
-  <form method="post" action="{{ route('videos.approve',$video) }}">@csrf
-   <button class="btn btn-accent" type="submit"><svg class="ico"><use href="#i-telegram"/></svg> Approve &amp; Publish</button>
-  </form>
+  <button class="btn btn-accent" type="button" data-open-publish-dialog><svg class="ico"><use href="#i-telegram"/></svg> Approve &amp; Publish</button>
  </div>
 </div>
 @endif
@@ -81,7 +79,7 @@ $canPublish=$video->status==='ready' && $currentRender?->status==='ready' && $cu
  @endif
  @endforeach
 @else
-<form method="post" action="{{ route('videos.approve',$video) }}">@csrf<button type="submit" class="btn btn-accent wide" @disabled($video->status!=='ready')>Approve &amp; publish to enabled senders <svg class="ico"><use href="#i-telegram"/></svg></button></form>
+<button type="button" class="btn btn-accent wide" data-open-publish-dialog @disabled(!$canPublish)>Approve &amp; publish to enabled senders <svg class="ico"><use href="#i-telegram"/></svg></button>
 @endif
 @else<p class="dim">Rendering must finish before the video can be published.</p>@endif
 </section>
@@ -89,4 +87,14 @@ $canPublish=$video->status==='ready' && $currentRender?->status==='ready' && $cu
 <section class="surface"><span class="eyebrow">HISTORY</span><h3>Render history</h3>@forelse($video->renders as $version)<div class="version-row"><div><strong>V{{ $version->version }}</strong><small>{{ $version->created_at->format('Y/m/d H:i') }}</small></div>@include('components.status',['status'=>$version->status]) @if($version->status==='ready')<a class="icon-link" href="{{ route('videos.download',[$video,'version'=>$version->version]) }}">Download</a>@endif</div>@empty<div class="empty-inline">No versions have been created yet.</div>@endforelse
 @if($video->status==='failed')<form method="post" action="{{ route('videos.retry',$video) }}">@csrf<button class="btn btn-outline wide" type="submit">Retry failed render</button></form>@endif
 </section></aside></div>
+@if($canPublish)
+<dialog id="publish-confirm-dialog" class="studio-confirm-dialog" aria-labelledby="publish-confirm-title">
+ <div class="studio-confirm-heading"><span class="studio-confirm-icon" aria-hidden="true"><svg class="ico"><use href="#i-telegram"/></svg></span><button type="button" class="studio-confirm-close" aria-label="Close confirmation" data-close-publish-dialog>×</button></div>
+ <h2 id="publish-confirm-title">Approve and publish?</h2>
+ <div class="studio-confirm-content"><p>Video #{{ $video->id }} · Version {{ $currentRender->version }}</p><p>This will publish the approved render to all enabled senders.</p><div class="studio-confirm-summary" dir="auto">{{ $currentRender->caption }}</div></div>
+ <form action="{{ route('videos.approve',$video) }}" method="post" id="publish-confirm-form">@csrf<input type="hidden" name="render_id" value="{{ $currentRender->id }}">
+  <div class="studio-confirm-actions"><button type="button" class="btn btn-subtle" data-close-publish-dialog autofocus>Cancel</button><button type="submit" class="btn btn-accent">Approve &amp; Publish</button></div>
+ </form>
+</dialog>
+@endif
 @endsection

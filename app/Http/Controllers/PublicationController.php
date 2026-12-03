@@ -13,9 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class PublicationController extends Controller
 {
-    public function approve(Video $video,\App\Actions\VideoActions $actions)
+    public function approve(Request $request,Video $video,\App\Actions\VideoActions $actions)
     {
-        $count=$actions->approve($video,auth()->id());
+        $validated=$request->validate(['render_id'=>'sometimes|required|integer|min:1']);
+        $count=$actions->approve($video,auth()->id(),isset($validated['render_id'])?(int)$validated['render_id']:null);
         return back()->with('ok','Approved for '.$count.' enabled sender(s).');
     }
 

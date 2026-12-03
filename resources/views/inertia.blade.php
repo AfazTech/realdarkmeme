@@ -5,7 +5,7 @@
 
  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="theme-color" content="#161c22"><title>RealDarkMeme</title>
- <link rel="stylesheet" href="{{ asset('assets/studio.css').'?v=2.9' }}">
+ <link rel="stylesheet" href="{{ asset('assets/studio.css').'?v=3.0' }}">
  <link rel="stylesheet" href="{{ asset('assets/theme.css').'?v=2.7' }}">
  <link rel="stylesheet" href="{{ asset('assets/queue-monitor.css').'?v=2.7' }}">
  <script src="{{ asset('assets/preferences.js').'?v=1' }}"></script>

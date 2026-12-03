@@ -68,7 +68,11 @@ class StudioTest extends TestCase
         Storage::disk('private')->put('outputs/1/v1.mp4',str_repeat('x',3000));
         $v->update(['current_render_id'=>$render->id]);
         Sender::create(['name'=>'Main','type'=>'telegram','enabled'=>true,'token'=>'123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZ123456','destination'=>'@destination','api_url'=>'https://api.telegram.org/bot']);
-        $this->actingAs($admin)->post(route('videos.approve',$v))->assertSessionHas('ok');
+        $this->actingAs($admin)->get(route('videos.show',$v))->assertOk()->assertSee('publish-confirm-dialog')->assertSee('Approve and publish?');
+        $this->post(route('videos.approve',$v),['render_id'=>$render->id+1])->assertSessionHasErrors('video');
+        $this->assertSame(0,Publication::count());
+        Queue::assertNothingPushed();
+        $this->post(route('videos.approve',$v),['render_id'=>$render->id])->assertSessionHas('ok');
         $this->actingAs($admin)->post(route('videos.approve',$v))->assertSessionHasErrors('publish');
         $this->assertSame(1,Publication::count());
         Queue::assertPushed(PublishVideo::class,1);
