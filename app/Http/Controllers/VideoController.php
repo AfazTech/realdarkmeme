@@ -11,13 +11,21 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class VideoController extends Controller
 {
  public function index(Request $r){
-    $q=Video::query()->with(['channel','currentRender.publications.sender'])->latest();
-    if(in_array($r->query('status'),['ready','queued','processing','downloading','failed'],true))$q->where('status',$r->query('status'));
+    $filter=$r->query('status','unpublished');
+    if(!in_array($filter,['all','unpublished','published','ready','queued','processing','downloading','failed'],true))$filter='unpublished';
+    $q=Video::query()->with(['channel','currentRender.publications.sender'])
+      ->withExists(['publications as published'=>fn($p)=>$p->where('status','sent')])->latest()->orderByDesc('id');
+    if($filter==='unpublished'){
+      $q->where('status','ready')->whereDoesntHave('publications',fn($p)=>$p->where('status','sent'));
+    }elseif($filter==='published'){
+      $q->whereHas('publications',fn($p)=>$p->where('status','sent'));
+    }elseif($filter!=='all'){
+      $q->where('status',$filter);
+    }
     if($r->filled('channel_id'))$q->where('channel_id',(int)$r->query('channel_id'));
     $videos=$q->paginate(18)->withQueryString();
-    $filter=$r->query('status','');
-    return \App\Support\StudioPage::render('Videos','videos.index',compact('videos','filter'),[
-      'videos'=>\App\Support\StudioPage::page($videos,\App\Support\StudioPage::videoCard(...)),'filter'=>$filter
+    return \App\Support\StudioPage::render('Videos','videos.index',['videos'=>$videos,'filter'=>$filter,'channel_id'=>$r->query('channel_id')],[
+      'videos'=>\App\Support\StudioPage::page($videos,\App\Support\StudioPage::videoCard(...)),'filter'=>$filter,'channel_id'=>$r->query('channel_id')
     ]);
  }
  public function show(Video $video){

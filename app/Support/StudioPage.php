@@ -12,6 +12,7 @@ final class StudioPage
     {
         return ['id'=>$v->id,'title'=>$v->title ?: ($v->ocr_text ? mb_strimwidth($v->ocr_text,0,68,'…') : 'Untitled video'),
             'status'=>$v->status,'date'=>$v->created_at?->format('m/d'),'channel'=>$v->channel?->label,'version'=>$v->currentRender?->version,
+            'published'=>(bool)$v->published,
             'poster'=>$v->currentRender?->poster_path ? route('videos.file',[$v,'poster'],false) : null];
     }
 

@@ -76,3 +76,9 @@ html[lang="en"]{direction:ltr} .caption-preview,.ocr-block,textarea[name="title"
 @media(max-width:650px){.settings-home-grid{grid-template-columns:1fr}.settings-home-card{min-height:165px;padding:20px}}
 
 .health-panel{margin-top:22px}.health-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.health-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.health-item{display:flex;flex-direction:column;align-items:flex-start;gap:6px;border:1px solid var(--line,#dce2e5);border-radius:12px;padding:14px;min-width:0}.health-item>span:first-child{font-weight:600}.health-item small{opacity:.72;font-size:11px}.health-item .status{white-space:normal}.health-panel>.subparagraph{margin:12px 0 0}
+
+/* Library posters retain their complete portrait composition. */
+.library-grid{align-items:start}
+.library-grid .video-cover{height:auto;aspect-ratio:9/16;background:#161c22}
+.library-grid .video-cover img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+.library-status{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
