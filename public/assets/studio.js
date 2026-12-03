@@ -76,3 +76,12 @@ document.addEventListener('DOMContentLoaded',()=>{
   });
   dialog.addEventListener('cancel',event=>{if(submitted)event.preventDefault();});
 });
+
+document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('[data-open-source-remove]').forEach(button=>{
+    const dialog=document.getElementById(button.dataset.openSourceRemove);
+    if(!dialog)return;
+    button.addEventListener('click',()=>dialog.showModal());
+    dialog.querySelector('[data-close-source-remove]')?.addEventListener('click',()=>dialog.close());
+  });
+});

@@ -95,3 +95,5 @@ html[lang="en"]{direction:ltr} .caption-preview,.ocr-block,textarea[name="title"
 .studio-confirm-summary{padding:12px;border:1px solid var(--border);border-radius:10px;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto}
 .studio-confirm-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
 @media(max-width:480px){.studio-confirm-dialog{padding:18px}.studio-confirm-actions>.btn{flex:1}}
+
+.source-remove{color:#bc4545!important;border-color:rgba(188,69,69,.35)!important}html[data-theme="dark"] .source-remove{color:#f39494!important}

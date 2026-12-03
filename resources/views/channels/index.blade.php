@@ -17,6 +17,8 @@
 @if($channel->access_checked_at)<small>Checked {{ $channel->access_checked_at->diffForHumans() }}</small>@endif
 </div><label class="toggle-label"><input type="checkbox" value="1" name="enabled" aria-label="Channel enabled" @checked($channel->enabled)><span></span></label><button class="btn btn-xs btn-subtle" type="submit">Save</button></form>
 <form method="post" action="{{ route('channels.check',$channel) }}">@csrf<button class="btn btn-xs btn-outline" type="submit" @disabled($operation['busy']??false)>Check access</button></form>
+<button class="btn btn-xs btn-outline source-remove" type="button" data-open-source-remove="source-remove-{{ $channel->id }}" @disabled($operation['busy']??false)>Remove</button>
+<dialog class="studio-confirm-dialog" id="source-remove-{{ $channel->id }}" aria-labelledby="source-remove-title-{{ $channel->id }}"><h2 id="source-remove-title-{{ $channel->id }}">Remove source channel?</h2><div class="studio-confirm-content"><p><strong>{{ $channel->label }}</strong></p><p>New videos will no longer be collected. All existing videos and publication history will be preserved.</p></div><form method="post" action="{{ route('channels.destroy',$channel) }}">@csrf @method('DELETE')<div class="studio-confirm-actions"><button type="button" class="btn btn-subtle" data-close-source-remove autofocus>Cancel</button><button type="submit" class="btn btn-accent">Remove channel</button></div></form></dialog>
 </div>
 @empty<div class="empty-inline">No channels added yet.</div>@endforelse
 </section><section class="surface"><span class="eyebrow">NEW SOURCE</span><h3>Add a source channel</h3><p class="subparagraph">Use a public username or the numeric peer ID for private channels. Usernames are resolved by the connected account.</p>
