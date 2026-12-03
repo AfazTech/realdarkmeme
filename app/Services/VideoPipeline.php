@@ -50,8 +50,8 @@ final class VideoPipeline
                 $video->save();
             }
             $title=$video->title ?? mb_substr((string)$video->ocr_text,0,72);
-            $body=$video->caption_body ?? (string)$video->ocr_text;
-            $caption=RenderSettings::caption($body);
+            $body=$video->caption_body ?? '';
+            $caption=RenderSettings::caption($title,$body);
             $settings=array_replace(RenderSettings::current(),array_intersect_key($video->overrides??[],RenderSettings::schema()));
             $version=($video->renders()->max('version')??0)+1;
             $out='outputs/'.$video->id.'/v'.$version.'.mp4';

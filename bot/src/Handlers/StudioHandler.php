@@ -44,7 +44,7 @@ final class StudioHandler
                         $this->send($id,'Confirm publishing video #'.$video.' to ALL enabled Senders.',[[['text'=>'Confirm publish','callback_data'=>'rdm:approve:'.$video.':'.$render]],[['text'=>'Cancel','callback_data'=>'rdm:video:'.$video.':'.$render]]],$edit);return;
                     }
                     if($op==='title'||$op==='caption'){
-                        $label=$op==='title'?'title':'caption';
+                        $label=$op==='title'?'title':'additional caption';
                         $this->client->sendMessage($id,"Edit ".$label." · Video #".$video."\n\nReply to this message with the new ".$label.".\n\nEdit ref: ".$op.':'.$video.':'.$render,
                             ['force_reply'=>true,'selective'=>false,'input_field_placeholder'=>'New '.$label],protectContent:true)->await();return;
                     }

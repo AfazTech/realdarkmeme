@@ -76,8 +76,8 @@ class ManagementBotTest extends TestCase
         $this->assertSame('ready',$v->fresh()->status);
         app(VideoActions::class)->remake($v,['title'=>'New title'],$user->id,$r->id);
         $this->assertSame('queued',$v->fresh()->status);
-        $this->assertSame('New title',$v->fresh()->caption_body);
-        $this->assertSame('New title',$v->fresh()->caption);
+        $this->assertSame('old body',$v->fresh()->caption_body);
+        $this->assertSame("New title\n\nold body",$v->fresh()->caption);
         Queue::assertPushed(\App\Jobs\ProcessVideo::class,1);
     }
     public function test_management_bot_and_sender_can_share_token_in_either_configuration_order(): void {

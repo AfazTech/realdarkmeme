@@ -35,7 +35,7 @@ class VideoController extends Controller
       return \Inertia\Inertia::render('VideoDetail',[
         'video'=>['id'=>$video->id,'title'=>$video->title,'channel'=>$video->channel?->label,'message_id'=>$video->telegram_message_id,
           'date'=>$video->created_at?->toDateTimeString(),'status'=>$video->status,'progress'=>$video->progress,
-          'error'=>\App\Support\StudioPage::safeError($video->error),'ocr'=>$video->ocr_text,'caption_body'=>$video->caption_body??$video->ocr_text??'','caption'=>$video->caption,
+          'error'=>\App\Support\StudioPage::safeError($video->error),'ocr'=>$video->ocr_text,'caption_body'=>$video->caption_body??'','caption'=>$video->caption,
           'preview'=>$current?->status==='ready'?route('videos.file',[$video,'output','version'=>$current->version],false):($video->source_path?route('videos.file',[$video,'source'],false):null),
           'poster'=>$current?->status==='ready'&&$current->poster_path?route('videos.file',[$video,'poster','version'=>$current->version],false):null,
           'current'=>$current?['id'=>$current->id,'version'=>$current->version,'status'=>$current->status,'caption'=>$current->caption,'publications'=>$current->publications->map(\App\Support\StudioPage::publication(...))]:null,
@@ -55,7 +55,7 @@ class VideoController extends Controller
  }
  public function remake(Request $request,Video $video,\App\Actions\VideoActions $actions){
     $actions->remake($video,$request->all(),auth()->id());
-    return back()->with('ok','New version queued. Title changes also update the caption. Publication requires approval.');
+    return back()->with('ok','New version queued. The final caption includes the new title and your saved caption text. Publication requires approval.');
  }
  public function retry(Video $video,\App\Actions\VideoActions $actions){
     $actions->retry($video,auth()->id());

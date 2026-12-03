@@ -115,6 +115,43 @@ class StudioTest extends TestCase
         $this->assertSame('My title',RenderSettings::caption('My title'));
     }
 
+    public function test_empty_additional_caption_and_title_are_independent(): void
+    {
+        $admin=User::create(['username'=>'admin','password'=>'secret']);
+        Setting::store('hashtags','#meme #fun');
+        Setting::store('caption_footer','@MyChannel');
+        $channel=Channel::create(['peer_id'=>'-1001234567890','label'=>'Source','enabled'=>true]);
+        $video=Video::create(['channel_id'=>$channel->id,'telegram_message_id'=>211,'title'=>'Title','ocr_text'=>'OCR text','status'=>'ready']);
+        $render=Render::create(['video_id'=>$video->id,'version'=>1,'status'=>'ready','title'=>'Title','caption'=>'Original','settings_snapshot'=>[]]);
+        $video->update(['current_render_id'=>$render->id]);
+        $this->actingAs($admin)->get(route('videos.show',$video))->assertOk()->assertSee('Additional caption (optional)');
+        $this->post(route('videos.caption',$video),['caption_body'=>'Extra text'])->assertSessionHas('ok');
+        $this->assertSame("Title\n\nExtra text\n\n#meme #fun\n\n@MyChannel",$render->fresh()->caption);
+        $this->post(route('videos.caption',$video),['caption_body'=>''])->assertSessionHas('ok');
+        $this->assertSame('',$video->fresh()->caption_body);
+        $this->assertSame("Title\n\n#meme #fun\n\n@MyChannel",$render->fresh()->caption);
+    }
+
+    public function test_legacy_caption_migration_clears_duplicates_but_preserves_custom_text_and_approved_render(): void
+    {
+        Setting::store('hashtags','#tag');
+        Setting::store('caption_footer','@MyChannel');
+        $channel=Channel::create(['peer_id'=>'-1001234567890','label'=>'Source','enabled'=>true]);
+        foreach(['Title','Custom extra','Title'] as $i=>$body){
+            $v=Video::create(['channel_id'=>$channel->id,'telegram_message_id'=>$i+300,'title'=>'Title','caption_body'=>$body,'caption'=>'Old snapshot','status'=>'ready']);
+            $render=Render::create(['video_id'=>$v->id,'version'=>1,'status'=>'ready','title'=>'Title','caption'=>'Old snapshot','settings_snapshot'=>[]]);
+            $v->update(['current_render_id'=>$render->id]);
+            if($i===2)Publication::create(['video_id'=>$v->id,'render_id'=>$render->id,'destination'=>'@fixture','status'=>'sent']);
+        }
+        (require database_path('migrations/2026_12_04_000006_separate_caption_text_from_title.php'))->up();
+        $videos=Video::orderBy('id')->get();
+        $this->assertSame('',$videos[0]->caption_body);
+        $this->assertSame("Title\n\n#tag\n\n@MyChannel",$videos[0]->currentRender->caption);
+        $this->assertSame('Custom extra',$videos[1]->caption_body);
+        $this->assertSame("Title\n\nCustom extra\n\n#tag\n\n@MyChannel",$videos[1]->currentRender->caption);
+        $this->assertSame('Old snapshot',$videos[2]->currentRender->caption);
+    }
+
     public function test_caption_footer_is_counted_in_telegram_limit(): void
     {
         $admin=User::create(['username'=>'admin','password'=>'secret']);
@@ -166,8 +203,8 @@ class StudioTest extends TestCase
             ->assertOk()->assertSee('Save caption')->assertSee('Approve &amp; Publish',false);
         $this->actingAs($admin)->post(route('videos.caption',$video),['caption_body'=>'New caption'])
             ->assertSessionHas('ok');
-        $this->assertSame("New caption\n\n#reels #meme",$video->fresh()->caption);
-        $this->assertSame("New caption\n\n#reels #meme",$render->fresh()->caption);
+        $this->assertSame("Overlay title\n\nNew caption\n\n#reels #meme",$video->fresh()->caption);
+        $this->assertSame("Overlay title\n\nNew caption\n\n#reels #meme",$render->fresh()->caption);
         $this->assertSame('Overlay title',$video->fresh()->title);
         $this->assertSame('Overlay title',$render->fresh()->title);
         $this->assertSame($render->id,$video->fresh()->current_render_id);
@@ -212,8 +249,8 @@ class StudioTest extends TestCase
             ->assertSessionHas('ok');
         $fresh=$video->fresh();
         $this->assertSame('New overlay',$fresh->title);
-        $this->assertSame('New overlay',$fresh->caption_body);
-        $this->assertSame("New overlay\n\n#meme #video",$fresh->caption);
+        $this->assertSame('Already saved',$fresh->caption_body);
+        $this->assertSame("New overlay\n\nAlready saved\n\n#meme #video",$fresh->caption);
         $this->assertSame('Already saved',$render->fresh()->caption);
         $this->assertSame(false,$fresh->overrides['watermark_enabled']);
         $this->assertSame('queued',$fresh->status);
@@ -233,7 +270,7 @@ class StudioTest extends TestCase
         $this->actingAs($admin)->post(route('videos.remake',$video),['title'=>'Same title'])
             ->assertSessionHas('ok');
         $this->assertSame('Custom caption',$video->fresh()->caption_body);
-        $this->assertSame('Custom caption',$video->fresh()->caption);
+        $this->assertSame("Same title\n\nCustom caption",$video->fresh()->caption);
         Queue::assertPushed(ProcessVideo::class,1);
     }
 

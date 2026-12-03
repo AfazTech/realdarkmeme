@@ -71,11 +71,11 @@ class RenderSettings
         }
         return implode(' ',array_keys($out));
     }
-    public static function caption(string $body): string
+    public static function caption(string $title,string $body=''): string
     {
         $tags=self::hashtags((string)Setting::fetch('hashtags',''));
         $footer=trim((string)Setting::fetch('caption_footer',''));
-        return self::composeCaption($body,$tags,$footer);
+        return self::composeCaption(self::composeCaption($title,$body,''),$tags,$footer);
     }
     public static function composeCaption(string $body,string $tags,string $footer): string
     {
