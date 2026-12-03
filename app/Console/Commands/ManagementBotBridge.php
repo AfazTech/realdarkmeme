@@ -45,7 +45,7 @@ class ManagementBotBridge extends Command
         }
         $admin=$access->admin($id);
         if(!$admin)$this->reject('Access denied. Connect your Telegram account from the web panel.');
-        if($op==='auth')return ['linked'=>true,'notifications'=>(bool)$admin->notifications];
+        if($op==='auth')return ['linked'=>true,'notifications'=>(bool)$admin->notifications,'bot_id'=>$cfg['bot_id']];
         if($op==='ack'){
             $event=(int)($r['event_id']??0);
             DB::table('bot_admins')->where('id',$admin->id)->where('telegram_user_id',$id)->where('notifications',true)->where('event_cursor','<',$event)->update(['event_cursor'=>$event]);
@@ -64,7 +64,10 @@ class ManagementBotBridge extends Command
         $v=Video::find((int)($r['video_id']??0));
         if(!$v)$this->reject('Video not found.');
         if($op==='video')return $this->summary($v);
-        if($op==='preview')return $this->preview($v);
+        if($op==='preview'){
+            if((int)($v->current_render_id??0)!==(int)($r['render_id']??-1))$this->reject('This version changed. Open the latest video first.');
+            return $this->preview($v);
+        }
         $expected=filter_var($r['render_id']??null,FILTER_VALIDATE_INT);
         if($expected===false||$expected<0)$this->reject('Open the latest version first.');
         $actor=(int)$admin->user_id;
@@ -80,7 +83,7 @@ class ManagementBotBridge extends Command
         $render=$v->currentRender;
         return ['id'=>$v->id,'title'=>mb_substr($v->title??$v->ocr_text??'Untitled video',0,300),
             'status'=>$v->status,'progress'=>$v->progress,'render_id'=>(int)($v->current_render_id??0),'version'=>$render?->version,
-            'approved'=>$render?->publications()->exists()??false,'caption'=>mb_substr($render?->caption??$v->caption??'',0,1024),
+            'approved'=>$render?->publications()->exists()??false,'channel'=>$v->channel?->label,'has_video'=>(bool)($render?->output_path??$v->source_path),'caption'=>mb_substr($render?->caption??$v->caption??'',0,1024),
             'panel_url'=>rtrim(config('app.url'),'/').'/videos/'.$v->id];
     }
     private function preview(Video $v): array {
@@ -88,23 +91,7 @@ class ManagementBotBridge extends Command
         $disk=Storage::disk('private');
         $file=$render?->status==='ready'?$render->output_path:$v->source_path;
         if(!$file||!$disk->exists($file))$this->reject('Video file is not available yet.');
-        if($disk->size($file)<=49*1024*1024)return ['path'=>$disk->path($file),'excerpt'=>false];
-        // Never upload a huge lossless MP4 to the standard Bot API.
-        $folder='bot-previews';$disk->makeDirectory($folder);
-        $key=hash('sha256',$file.':'.$disk->size($file).':'.$disk->lastModified($file));
-        $target=$folder.'/'.$key.'.mp4';
-        if(!$disk->exists($target)){
-            $temp=$disk->path($folder.'/'.bin2hex(random_bytes(12)).'.mp4');
-            try {
-                $p=new Process([config('realdarkmeme.ffmpeg'),'-hide_banner','-loglevel','error','-y','-threads','2','-i',$disk->path($file),
-                    '-t','30','-vf','scale=360:640:force_original_aspect_ratio=decrease:force_divisible_by=2','-filter_threads','1','-c:v','libx264','-threads','2',
-                    '-preset','veryfast','-crf','28','-r','24','-c:a','aac','-b:a','64k','-movflags','+faststart',$temp]);
-                $p->setTimeout(65);$p->run();
-                if(!$p->isSuccessful()||!is_file($temp)||filesize($temp)<1024||filesize($temp)>49*1024*1024)$this->reject('Preview could not be generated. Use the web panel.');
-                rename($temp,$disk->path($target));
-            } finally {if(is_file($temp))unlink($temp);}
-        }
-        return ['path'=>$disk->path($target),'excerpt'=>true];
+        return app(\App\Services\BotVideoPreview::class)->prepare($file);
     }
     private function events(): array {
         $out=[];
