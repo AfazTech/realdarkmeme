@@ -1,0 +1,6 @@
+.rdm-wordmark{display:block;width:100%;height:auto;object-fit:contain}
+.brand.brand-new{flex-direction:column;align-items:flex-start;gap:6px;padding:0 10px 24px;min-width:0}
+.brand-new .rdm-wordmark{max-width:210px}
+.brand-new small{font:600 9px/1.5 Arial,sans-serif;letter-spacing:2px;color:#a6b0bd;padding-left:2px}
+.auth-brand .rdm-wordmark{max-width:320px}
+@media(max-width:600px){.auth-brand .rdm-wordmark{max-width:235px}}

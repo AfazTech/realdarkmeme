@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
+ <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico').'?v=1' }}"><link rel="apple-touch-icon" href="{{ asset('assets/rdm-icon.png') }}"><link rel="stylesheet" href="{{ asset('assets/brand.css').'?v=1' }}">
+
  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="theme-color" content="#161c22"><title>RealDarkMeme</title>
  <link rel="stylesheet" href="{{ asset('assets/studio.css').'?v=2.8' }}">

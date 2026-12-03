@@ -35,7 +35,7 @@ export function StudioLayout({children}:{children:ReactNode}){
   const username=props.auth?.username??'Admin';
   return <div className="shell">
     <aside className={'sidebar'+(menu?' opened':'')}>
-      <div className="brand"><span className="brand-mark"><span>R</span><i/></span><span className="brand-copy"><b>REALDARKMEME</b><small>CONTENT STUDIO <span className="ver">/ 3.0</span></small></span></div>
+      <div className="brand brand-new"><img className="rdm-wordmark" src="/assets/rdm-logo.webp" alt="RealDarkMeme" width={320} height={85}/><small>CONTENT STUDIO</small></div>
       <div className="sidebar-sep"/>
       {groups.map((group,i)=><div key={group.label}><div className={'nav-heading'+(i?' second':'')}>{group.label}</div><nav className="side-nav" aria-label={group.label}>{group.items.map(([href,label,icon])=><NavLink key={href} href={href} className={'nav-link'+(activePath===href?' current':'')}><Icon name={icon}/>{label}</NavLink>)}</nav></div>)}
       <div className="sidebar-bottom"><div className="sidebar-note"><span className="alive-dot"/><b>Studio engine</b><small>Laravel / FFmpeg / OCR</small></div>
