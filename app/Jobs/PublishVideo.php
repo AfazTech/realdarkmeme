@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Models\{ActivityLog,Publication};
-use App\Services\Senders\SenderManager;
+use App\Services\Senders\{SenderManager,PreparationFailed};
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +47,7 @@ class PublishVideo implements ShouldQueue
             $message=mb_substr($e->getMessage(),0,900);
             $token=$publication->sender?->token??'';
             if ($token!=='') $message=str_replace($token,'[REDACTED]',$message);
+            if($e instanceof PreparationFailed)$attempted=false;
             $publication->update(['status'=>$attempted?'uncertain':'failed','error'=>$message]);
             ActivityLog::record('publish.'.($attempted?'uncertain':'failed'),'Publication '.$publication->id);
         }

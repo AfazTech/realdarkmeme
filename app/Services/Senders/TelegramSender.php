@@ -11,13 +11,21 @@ final class TelegramSender
 {
     public function send(Sender $sender, string $path, string $caption, string $destination): int
     {
-        if ($sender->type !== 'telegram' || !$sender->token) throw new RuntimeException('Telegram sender is not configured.');
-        if (mb_strlen($caption) > 1024) throw new RuntimeException('Telegram caption exceeds 1,024 characters.');
+        if ($sender->type !== 'telegram' || !$sender->token) throw new PreparationFailed('Telegram sender is not configured.');
+        if (mb_strlen($caption) > 1024) throw new PreparationFailed('Telegram caption exceeds 1,024 characters.');
         $api = (string) ($sender->api_url ?: config('realdarkmeme.bot_api_url'));
-        if ($api === 'https://api.telegram.org/bot' && filesize($path) > 50*1024*1024)
-            throw new RuntimeException('Video exceeds standard Telegram Bot API upload limit.');
-        $client = new Client((new Settings())->setAccessToken($sender->token)->setApiUrl($api)->setTimeout(900,15));
-        $response = $client->sendVideo($destination,new Media($path),caption:$caption)->await();
+        $prepared=null;
+        try {
+            if ($api === 'https://api.telegram.org/bot') {
+                $prepared=app(TelegramUploadVideo::class)->prepare($path);
+            }
+            $client = new Client((new Settings())->setAccessToken($sender->token)->setApiUrl($api)->setTimeout(900,15));
+            $response = $client->sendVideo($destination,new Media($prepared['path']??$path),caption:$caption,
+                duration:$prepared['duration']??null,width:$prepared['width']??null,height:$prepared['height']??null,
+                supportsStreaming:true)->await();
+        } finally {
+            if($prepared&&is_file($prepared['path']))unlink($prepared['path']);
+        }
         $result = $response['result'] ?? $response;
         if (!is_array($result) || !is_numeric($result['message_id'] ?? null))
             throw new RuntimeException('Telegram did not return a message ID.');
