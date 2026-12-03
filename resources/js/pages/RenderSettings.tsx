@@ -1,0 +1,8 @@
+import { Head, Link, useForm } from '@inertiajs/react';
+import { Intro, SettingFields, type Schema, type Value } from '../components/StudioControls';
+type Props={group:string;groupName:string;groups:Record<string,string>;schema:Schema;render:Record<string,Value>};
+function Editor({group,groupName,groups,schema,render}:Props){
+ const form=useForm({settings:Object.fromEntries(Object.keys(schema).map(k=>[k,render[k]]))});
+ return <><Head title={groupName+' Settings'}/><Intro title={groupName+' Settings'} section="STUDIO / RENDERING" description="Changes to this section do not reset settings in other sections."/><div className="settings-tabs"><Link href="/settings">Overview</Link>{Object.entries(groups).map(([slug,name])=><Link className={slug===group?'active':''} key={slug} href={'/settings/rendering/'+slug}>{name}</Link>)}<Link href="/settings/media">Media Assets</Link></div><section className="surface settings-block"><div className="box-heading"><h3>{groupName} configuration</h3><span className="section-tag">GLOBAL</span></div><p className="subparagraph">Saved defaults are used by new renders. Already rendered versions remain unchanged.</p><form onSubmit={e=>{e.preventDefault();form.post('/settings/rendering/'+group,{preserveScroll:true,onSuccess:()=>form.setDefaults()});}}><SettingFields schema={schema} values={form.data.settings} onChange={(k,v)=>form.setData('settings',{...form.data.settings,[k]:v})}/><div className="form-footer"><span>Only {groupName} settings will be changed.</span><button className="btn btn-dark" disabled={form.processing}>Save {groupName} settings</button></div></form></section></>;
+}
+export default function RenderSettings(p:Props){return <Editor key={p.group} {...p}/>;}

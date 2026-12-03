@@ -15,7 +15,7 @@ class SecurityController extends Controller
     public function index(Request $request)
     {
         $raw=(string) Setting::fetch('admin_ip_allowlist','');
-        return view('settings.security',[
+        return \App\Support\StudioPage::render('SecuritySettings','settings.security',[
             'enabled'=>$raw!=='',
             'allowlist'=>$raw,
             'currentIp'=>$request->ip(),

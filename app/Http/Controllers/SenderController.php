@@ -15,7 +15,12 @@ class SenderController extends Controller
 {
     public function index()
     {
-        return view('senders.index',['senders'=>Sender::query()->withCount('publications')->latest()->get()]);
+        $senders=Sender::query()->withCount('publications')->latest()->get();
+        return \App\Support\StudioPage::render('Senders','senders.index',compact('senders'),[
+            'senders'=>$senders->map(fn($s)=>['id'=>$s->id,'name'=>$s->name,'type'=>$s->type,'enabled'=>$s->enabled,
+                'destination'=>$s->destination,'api_url'=>$s->api_url,'has_token'=>(bool)$s->token,'publications_count'=>$s->publications_count]),
+            'defaultApiUrl'=>config('realdarkmeme.bot_api_url')
+        ]);
     }
 
     public function store(Request $request)

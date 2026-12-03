@@ -84,6 +84,22 @@ final class QueueMonitorController extends Controller
         }
         $telegramState=$tab==='telegram'?$telegram->read():null;
 
+        if(config('frontend.inertia')){
+            $page=\App\Support\StudioPage::class;
+            $pub=\App\Support\StudioPage::publication(...);
+            return \Inertia\Inertia::render('Queues',[
+                'tab'=>$tab,'status'=>$status,'counts'=>(object)$counts,'uncertain'=>$uncertain->map($pub),
+                'pendingCount'=>$pendingCount,'failedCount'=>$failedCount,'queueCounts'=>$queueCounts,
+                'hasJobs'=>$hasJobs,'hasFailures'=>$hasFailures,'queue'=>(string)$request->query('queue','all'),
+                'deliveries'=>$page::page($deliveries,$pub),
+                'jobs'=>$page::page($jobs,fn($j)=>['id'=>$j->id,'queue'=>$j->queue,'name'=>$j->display_name,'attempts'=>$j->attempts,
+                    'reserved'=>(bool)$j->reserved_at,'created'=>date('Y-m-d H:i:s',$j->created_at),'available'=>date('Y-m-d H:i:s',$j->available_at)]),
+                'failures'=>$page::page($failures,fn($j)=>['id'=>$j->id,'queue'=>$j->queue,'error'=>$page::safeError($j->error_summary),'date'=>$j->failed_at]),
+                'renders'=>$page::page($renders,fn($r)=>['id'=>$r->id,'video_id'=>$r->video_id,'version'=>$r->version,'status'=>$r->status,
+                    'title'=>$r->video?->title,'error'=>$page::safeError($r->display_error),'date'=>$r->completed_at?->toDateTimeString()]),
+                'telegramState'=>$telegramState?array_intersect_key($telegramState,array_flip(['job_state','state','action','exists','error','message'])):null,
+            ]);
+        }
         return view('queues.index',compact(
             'tab','status','counts','uncertain','pendingCount','failedCount','queueCounts',
             'hasJobs','hasFailures','deliveries','jobs','failures','renders','telegramState'

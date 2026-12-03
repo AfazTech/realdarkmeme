@@ -6,8 +6,8 @@
 
 > **وضعیت:** سورس Laravel و موتور رندر کامل داخل پروژه است. `vendor/` و `composer.lock` در محیط ساخت تولید نشده اند، چون دسترسی به Composer/Packagist در این محیط برقرار نبود. تست Syntax PHP/JavaScript/Python انجام شده؛ تست یکپارچه Laravel/Telegram باید بعد از `composer install` روی سرور انجام شود. **این پروژه را بدون تست، مستقیما جایگزین نسخه Production نکن.**
 
-## React migration (phase 1)
-The Inertia 3 / React 19 / TypeScript frontend is opt-in while the remaining Blade pages are migrated. The existing Laravel routes, auth, database, Telegram sessions and workers are unchanged.
+## React frontend
+The Inertia 3 / React 19 / TypeScript frontend is complete for the administration routes. The Blade views remain as an opt-out fallback. The existing Laravel routes, auth, database, Telegram sessions and workers are unchanged.
 
 ```bash
 composer install
@@ -16,9 +16,9 @@ npm run typecheck
 npm run build
 ```
 
-Use Node.js 24 LTS for asset builds. Set `RDM_INERTIA=true` in the environment and refresh Laravel's config cache to enable React for Login, Dashboard, Source Channels and Telegram Account. Navigation and forms between these migrated pages use Inertia; unmigrated pages still use their original Blade layout. Dashboard health updates every 15 seconds and pending Telegram/channel operations poll without a full reload. Set the flag to false and refresh config cache to return to the original UI. Deploy built assets alongside the PHP code; no Node process is required in production.
+Use Node.js 24 LTS for asset builds. Set `RDM_INERTIA=true` in the environment and refresh Laravel's config cache to enable React on all administration pages. Navigation, filters and forms use Inertia; media downloads and file previews retain their authenticated HTTP endpoints. Dashboard and video library update every 15 seconds, video details every 5 seconds, queues every 10 seconds, and pending Telegram/channel operations every 2.5 seconds, without a full reload. Set the flag to false and refresh config cache to return to the original UI. Deploy built assets alongside the PHP code; no Node process is required in production.
 
-Run PHPUnit with dev dependencies installed to verify both the legacy paths and opt-in Inertia responses. The migration is not complete until the video library, video detail, queue monitor, senders and settings pages are converted and tested.
+Run PHPUnit with dev dependencies installed to verify both the legacy paths and opt-in Inertia responses. The dashboard, video library, video detail, queue monitor, senders, rendering settings, media uploads, caption defaults and security settings all have React pages. History encryption requires a trusted HTTPS connection.
 
 ## امکانات
 

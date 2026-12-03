@@ -14,10 +14,27 @@ class VideoController extends Controller
     $q=Video::query()->with(['channel','currentRender.publications.sender'])->latest();
     if(in_array($r->query('status'),['ready','queued','processing','downloading','failed'],true))$q->where('status',$r->query('status'));
     if($r->filled('channel_id'))$q->where('channel_id',(int)$r->query('channel_id'));
-    return view('videos.index',['videos'=>$q->paginate(18)->withQueryString(),'filter'=>$r->query('status','')]);
+    $videos=$q->paginate(18)->withQueryString();
+    $filter=$r->query('status','');
+    return \App\Support\StudioPage::render('Videos','videos.index',compact('videos','filter'),[
+      'videos'=>\App\Support\StudioPage::page($videos,\App\Support\StudioPage::videoCard(...)),'filter'=>$filter
+    ]);
  }
  public function show(Video $video){
     $video->load(['channel','renders.publications.sender','currentRender.publications']);
+    if(config('frontend.inertia')){
+      $current=$video->currentRender;
+      return \Inertia\Inertia::render('VideoDetail',[
+        'video'=>['id'=>$video->id,'title'=>$video->title,'channel'=>$video->channel?->label,'message_id'=>$video->telegram_message_id,
+          'date'=>$video->created_at?->toDateTimeString(),'status'=>$video->status,'progress'=>$video->progress,
+          'error'=>\App\Support\StudioPage::safeError($video->error),'ocr'=>$video->ocr_text,'caption_body'=>$video->caption_body??$video->ocr_text??'',
+          'preview'=>$current?->status==='ready'?route('videos.file',[$video,'output','version'=>$current->version],false):($video->source_path?route('videos.file',[$video,'source'],false):null),
+          'poster'=>$current?->status==='ready'&&$current->poster_path?route('videos.file',[$video,'poster','version'=>$current->version],false):null,
+          'current'=>$current?['version'=>$current->version,'status'=>$current->status,'caption'=>$current->caption,'publications'=>$current->publications->map(\App\Support\StudioPage::publication(...))]:null,
+          'renders'=>$video->renders->map(fn($r)=>['version'=>$r->version,'status'=>$r->status,'date'=>$r->created_at?->toDateTimeString()])],
+        'schema'=>RenderSettings::schema(),'initial'=>array_replace(RenderSettings::current(),$video->overrides??[])
+      ]);
+    }
     return view('videos.show',['video'=>$video,'schema'=>RenderSettings::schema(),'global'=>RenderSettings::current(),'initial'=>array_replace(RenderSettings::current(),$video->overrides??[])]);
  }
  /**

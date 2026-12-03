@@ -22,3 +22,5 @@
 
 /public/build/
 /public/hot
+
+/storage/framework/testing/

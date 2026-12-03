@@ -1,10 +1,10 @@
 import { Link, usePage, router } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 export type StudioProps = {auth:{username:string|null};flash:{ok?:string|null};errors:Record<string,string>};
-const migrated = new Set(['/','/channels','/telegram']);
+const migrated = new Set(['/','/channels','/telegram','/videos','/queues','/senders','/settings','/settings/media','/app-settings','/app-settings/captions','/app-settings/security']);
 export function NavLink({href,children,className}:{href:string;children:ReactNode;className?:string}){
   const path=href.split(/[?#]/)[0];
-  return migrated.has(path)?<Link href={href} className={className}>{children}</Link>:<a href={href} className={className}>{children}</a>;
+  return (migrated.has(path)||/^\/videos\/\d+$/.test(path)||/^\/settings\/rendering\/[a-z]+$/.test(path))?<Link href={href} className={className}>{children}</Link>:<a href={href} className={className}>{children}</a>;
 }
 export function Icon({name}:{name:string}){return <svg className="ico" aria-hidden="true"><use href={'#i-'+name}/></svg>;}
 const groups=[
@@ -29,14 +29,15 @@ export function StudioLayout({children}:{children:ReactNode}){
   },[theme]);
   useEffect(()=>{setMenu(false);},[path]);
   useEffect(()=>{document.body.classList.toggle('menu-open',menu);return ()=>document.body.classList.remove('menu-open');},[menu]);
-  const title=groups.flatMap(g=>g.items).find(([href])=>href===path)?.[1]??'Studio';
+  const activePath=path.startsWith('/videos/')?'/videos':path.startsWith('/settings/')?'/settings':path==='/app-settings/captions'?'/app-settings':path;
+  const title=groups.flatMap(g=>g.items).find(([href])=>href===activePath)?.[1]??'Studio';
   const username=props.auth?.username??'Admin';
   const errors=Object.values(props.errors??{});
   return <div className="shell">
     <aside className={'sidebar'+(menu?' opened':'')}>
       <div className="brand"><span className="brand-mark"><span>R</span><i/></span><span className="brand-copy"><b>REALDARKMEME</b><small>CONTENT STUDIO <span className="ver">/ 3.0</span></small></span></div>
       <div className="sidebar-sep"/>
-      {groups.map((group,i)=><div key={group.label}><div className={'nav-heading'+(i?' second':'')}>{group.label}</div><nav className="side-nav" aria-label={group.label}>{group.items.map(([href,label,icon])=><NavLink key={href} href={href} className={'nav-link'+(path===href?' current':'')}><Icon name={icon}/>{label}</NavLink>)}</nav></div>)}
+      {groups.map((group,i)=><div key={group.label}><div className={'nav-heading'+(i?' second':'')}>{group.label}</div><nav className="side-nav" aria-label={group.label}>{group.items.map(([href,label,icon])=><NavLink key={href} href={href} className={'nav-link'+(activePath===href?' current':'')}><Icon name={icon}/>{label}</NavLink>)}</nav></div>)}
       <div className="sidebar-bottom"><div className="sidebar-note"><span className="alive-dot"/><b>Studio engine</b><small>Laravel / FFmpeg / OCR</small></div>
       <div className="account-info"><div className="avatar">{username.slice(0,1).toUpperCase()}</div><div><strong>{username}</strong><small>Administrator</small></div><button className="icon-button logout" title="Sign out" aria-label="Sign out" onClick={()=>router.post('/logout')}><Icon name="logout"/></button></div></div>
     </aside>

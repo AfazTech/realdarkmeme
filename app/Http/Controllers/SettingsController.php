@@ -19,7 +19,7 @@ class SettingsController extends Controller
 
  public function index()
  {
-     return view('settings.index',['groups'=>self::GROUPS]);
+     return \App\Support\StudioPage::render('StudioSettings','settings.index',['groups'=>self::GROUPS]);
  }
 
  public function media()
@@ -35,14 +35,14 @@ class SettingsController extends Controller
              'updated'=>$exists?$disk->lastModified($path):null,
          ];
      }
-     return view('settings.media',['mediaAssets'=>$assets]);
+     return \App\Support\StudioPage::render('MediaSettings','settings.media',['mediaAssets'=>$assets]);
  }
 
  public function renderGroup(string $group)
  {
      abort_unless(isset(self::GROUPS[$group]),404);
      $schema=array_filter(RenderSettings::schema(),fn($spec)=>$spec[2]===self::GROUPS[$group]);
-     return view('settings.group',[
+     return \App\Support\StudioPage::render('RenderSettings','settings.group',[
          'group'=>$group,'groupName'=>self::GROUPS[$group],
          'groups'=>self::GROUPS,'schema'=>$schema,'render'=>RenderSettings::current(),
      ]);
@@ -76,10 +76,10 @@ class SettingsController extends Controller
         'X-Content-Type-Options'=>'nosniff',
     ]);
  }
- public function general(){ return view('settings.general'); }
+ public function general(){ return \App\Support\StudioPage::render('AppSettings','settings.general'); }
 
  public function captions(){
-     return view('settings.captions',['hashtags'=>Setting::fetch('hashtags','')]);
+     return \App\Support\StudioPage::render('CaptionSettings','settings.captions',['hashtags'=>Setting::fetch('hashtags','')]);
  }
 
  public function hashtags(Request $r){
