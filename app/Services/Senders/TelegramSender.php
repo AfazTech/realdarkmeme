@@ -15,16 +15,20 @@ final class TelegramSender
         if (mb_strlen($caption) > 1024) throw new PreparationFailed('Telegram caption exceeds 1,024 characters.');
         $api = (string) ($sender->api_url ?: config('realdarkmeme.bot_api_url'));
         $prepared=null;
+        $artwork=null;
         try {
+            $artwork=app(TelegramVideoCover::class)->prepare($path);
             if ($api === 'https://api.telegram.org/bot') {
                 $prepared=app(TelegramUploadVideo::class)->prepare($path);
             }
             $client = new Client((new Settings())->setAccessToken($sender->token)->setApiUrl($api)->setTimeout(900,15));
             $response = $client->sendVideo($destination,new Media($prepared['path']??$path),caption:$caption,
                 duration:$prepared['duration']??null,width:$prepared['width']??null,height:$prepared['height']??null,
+                thumbnail:new Media($artwork['thumbnail']),cover:new Media($artwork['cover']),
                 supportsStreaming:true)->await();
         } finally {
             if($prepared&&is_file($prepared['path']))unlink($prepared['path']);
+            foreach($artwork??[] as $file)if(is_file($file))unlink($file);
         }
         $result = $response['result'] ?? $response;
         if (!is_array($result) || !is_numeric($result['message_id'] ?? null))
