@@ -75,5 +75,5 @@
  </div>
 </div>
 <div class="backdrop" id="mobileBackdrop"></div>
-<script src="{{ asset('assets/studio.js').'?v=2.7' }}" defer></script>
+<script src="{{ asset('assets/studio.js').'?v=2.8' }}" defer></script>
 </body></html>

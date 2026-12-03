@@ -79,6 +79,10 @@ class TelegramController extends Controller
 
     public function phone(Request $request, TelegramAuthState $auth)
     {
+        $phone = $request->input('phone');
+        if (is_string($phone)) {
+            $request->merge(['phone' => preg_replace('/[\s\p{Z}]+/u', '', $phone) ?? $phone]);
+        }
         $v = $request->validate(['phone' => ['required', 'string', 'regex:/^\+[1-9][0-9]{6,14}$/D']]);
         $this->assertListenerStopped();
         if (!TelegramCredentials::configured()) {

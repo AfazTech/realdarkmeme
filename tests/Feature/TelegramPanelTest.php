@@ -55,6 +55,22 @@ class TelegramPanelTest extends TestCase
             ->assertOk()->assertSee('Telegram operation queued');
     }
 
+    public function test_phone_login_strips_whitespace_before_validation_and_queueing(): void
+    {
+        Queue::fake();
+        $admin = User::create(['username' => 'admin', 'password' => 'test']);
+        $this->actingAs($admin)->post('/telegram/credentials', [
+            'api_id' => 12345, 'api_hash' => '0123456789abcdef0123456789abcdef',
+        ])->assertSessionHas('ok');
+        $this->post('/telegram/login/phone', ['phone' => '+49-1234567890'])
+            ->assertSessionHasErrors('phone');
+        Queue::assertNothingPushed();
+        $this->post('/telegram/login/phone', ['phone' => "+49 123\t456\u{00A0}7890"])
+            ->assertRedirect('/telegram')->assertSessionHasNoErrors();
+        Queue::assertPushed(TelegramAuthJob::class, fn ($job) =>
+            $job->action === 'phone' && $job->payload['phone'] === '+491234567890');
+    }
+
     public function test_duplicate_telegram_operations_are_rejected(): void
     {
         Queue::fake();

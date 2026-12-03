@@ -47,7 +47,7 @@
   @else
    <div class="helper-note"><b>Before signing in</b><p>Stop the Telegram listener to prevent concurrent session changes. Start it again once login is complete.</p></div>
    <div class="step-current"><span class="step-badge">01 / 03</span><h4>Enter your phone number</h4><p>Use a Telegram user account that can access the source channels. The code will usually arrive in your Telegram app.</p></div>
-   <form method="post" action="{{ route('telegram.login.phone') }}">@csrf<label class="field-label" for="tg_phone">Phone number (international format)</label><input class="field" type="tel" id="tg_phone" name="phone" dir="ltr" value="{{ old('phone') }}" maxlength="16" placeholder="+491234567890" pattern="\+[1-9][0-9]{6,14}" required autocomplete="tel"><button class="btn btn-dark wide" type="submit" @disabled(!$credentials_set || $busy)>Send login code <svg class="ico"><use href="#i-telegram"/></svg></button></form>
+   <form method="post" action="{{ route('telegram.login.phone') }}">@csrf<label class="field-label" for="tg_phone">Phone number (international format)</label><input class="field" type="tel" id="tg_phone" name="phone" dir="ltr" value="{{ old('phone') }}" placeholder="+491234567890" pattern="\+[1-9][0-9]{6,14}" required autocomplete="tel"><button class="btn btn-dark wide" type="submit" @disabled(!$credentials_set || $busy)>Send login code <svg class="ico"><use href="#i-telegram"/></svg></button></form>
   @endif
 </section>
 <section class="surface"><span class="eyebrow">SETUP CHECKLIST</span><h3>Connect your source account</h3>

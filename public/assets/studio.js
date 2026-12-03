@@ -47,6 +47,24 @@ document.addEventListener('DOMContentLoaded', function(){
     const text=target.textContent.trim();
     try{await navigator.clipboard.writeText(text);btn.textContent='Copied ✓';setTimeout(()=>btn.textContent='Copy caption',2000);}catch(e){prompt('Caption:',text);}
   }));
+  // Normalize typing, pasted numbers, and autofill before browser validation.
+  const phone = document.getElementById('tg_phone');
+  if (phone) {
+    const normalizePhone = () => {
+      const original = phone.value;
+      const clean = value => value.replace(/[\s\p{Z}]/gu, '');
+      const normalized = clean(original);
+      if (normalized === original) return;
+      const start = phone.selectionStart, end = phone.selectionEnd;
+      phone.value = normalized;
+      if (start !== null && end !== null) {
+        phone.setSelectionRange(clean(original.slice(0, start)).length, clean(original.slice(0, end)).length);
+      }
+    };
+    phone.addEventListener('input', normalizePhone);
+    phone.addEventListener('change', normalizePhone);
+    normalizePhone();
+  }
   // Telegram auth is dispatched to a dedicated background queue. Poll only the local cached state.
   const telegramOperation = document.getElementById('telegramOperation');
   if (telegramOperation) {
