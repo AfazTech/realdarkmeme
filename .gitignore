@@ -17,3 +17,5 @@
 /bootstrap/cache/*.php
 /.idea
 /.DS_Store
+
+/MadelineProto.log
