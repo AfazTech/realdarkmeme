@@ -5,7 +5,8 @@ namespace Tests\Feature;
 
 use App\Models\{Channel,Publication,Render,Sender,User,Video};
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\{DB,Queue};
+use App\Jobs\PublishVideo;
 use Tests\TestCase;
 
 class QueueMonitorTest extends TestCase
@@ -49,6 +50,22 @@ class QueueMonitorTest extends TestCase
 
         $this->post(route('publications.retry',$publication))->assertSessionHasErrors('publish');
         $this->assertSame('uncertain',$publication->fresh()->status);
+        Queue::fake();
+        $this->post(route('publications.retry',$publication),['confirm_uncertain'=>false])->assertSessionHasErrors('publish');
+        $this->assertSame('uncertain',$publication->fresh()->status);
+        Queue::assertNothingPushed();
+        $this->post(route('publications.retry',$publication),['confirm_uncertain'=>true])->assertSessionHas('ok');
+        $this->assertSame('queued',$publication->fresh()->status);
+        Queue::assertPushed(PublishVideo::class,1);
+
+        // A known failed attempt does not require confirmation of an uncertain delivery.
+        $publication->update(['status'=>'failed','error'=>'Upload preparation failed']);
+        Queue::fake();
+        $this->post(route('publications.retry',$publication),['confirm_uncertain'=>false])->assertSessionHas('ok');
+        $this->assertSame('queued',$publication->fresh()->status);
+        $this->assertNull($publication->fresh()->error);
+        Queue::assertPushed(PublishVideo::class,1);
+
     }
 
     public function test_queued_job_payload_is_never_exposed(): void

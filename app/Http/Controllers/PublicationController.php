@@ -21,7 +21,6 @@ class PublicationController extends Controller
 
     public function retry(Request $request,Publication $publication)
     {
-        $request->validate(['confirm_uncertain'=>'sometimes|accepted']);
         DB::transaction(function() use ($request,$publication) {
             $p=Publication::query()->whereKey($publication->id)->lockForUpdate()->firstOrFail();
             if (!in_array($p->status,['failed','uncertain'],true))
