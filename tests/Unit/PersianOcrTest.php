@@ -13,4 +13,10 @@ class PersianOcrTest extends TestCase
         $this->assertStringNotContainsString('hello', $text);
         $this->assertStringNotContainsString('English', $text);
     }
+    public function test_fallback_discards_short_background_noise(): void
+    {
+        $raw="متن فارسی روی ویدیو:\n۵۵\n۲۷/۷\nتس\nEnglish";
+        $this->assertSame('متن فارسی روی ویدیو:',VideoPipeline::fallbackPersian($raw));
+        $this->assertSame('',VideoPipeline::fallbackPersian("۲\nتس\nرت"));
+    }
 }

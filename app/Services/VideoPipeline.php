@@ -27,6 +27,55 @@ final class VideoPipeline
         }
         return mb_substr(implode("\n",array_slice($lines,0,8)),0,1000);
     }
+    // Fallback OCR is deliberately stricter to discard stray letters and digits
+    // introduced by sparse-text recognition of the background.
+    public static function fallbackPersian(string $raw): string
+    {
+        $lines=[];
+        foreach(explode("\n",self::onlyPersian($raw)) as $line) {
+            $letters=preg_match_all('/[\x{0621}-\x{064A}\x{067E}\x{0686}\x{0698}\x{06A9}\x{06AF}\x{06CC}]/u',$line);
+            if($letters>=4)$lines[]=$line;
+        }
+        return implode("\n",$lines);
+    }
+
+    public function recognizeText(string $input,string $firstFrame): string
+    {
+        $tesseract=config('realdarkmeme.tesseract');
+        $read=fn(string $path,string $psm)=>$this->exec([$tesseract,$path,'stdout','-l','fas','--psm',$psm]);
+        $text=self::onlyPersian($read($firstFrame,'6'));
+        if($text!=='')return $text;
+
+        $tempDir=sys_get_temp_dir().'/rdm-ocr-'.bin2hex(random_bytes(12));
+        if(!mkdir($tempDir,0700))throw new RuntimeException('Cannot create temporary OCR directory');
+        $temp=$tempDir.'/frame.png';
+        $scale="scale=w='min(iw*3,1600)':h='min(ih*3,1600)':force_original_aspect_ratio=decrease:flags=lanczos,format=gray";
+        try {
+            // Prefer the original opening frame, then sample the first seconds.
+            // Short clips may not have all the requested timestamps.
+            foreach(['0','0.25','0.5','1','2','3'] as $time) {
+                // A failed seek or a short clip must not reuse an old frame.
+                if(is_file($temp))unlink($temp);
+                try {
+                    $this->exec([config('realdarkmeme.ffmpeg'),'-nostdin','-v','error','-y','-ss',$time,'-i',$input,
+                        '-frames:v','1','-vf',$scale,'-f','image2','-c:v','png','-update','1',$temp],15);
+                } catch(RuntimeException $e) {
+                    continue;
+                }
+                clearstatcache(true,$temp);
+                if(!is_file($temp)||filesize($temp)===0)continue;
+                foreach(['11','6'] as $psm) {
+                    $text=self::fallbackPersian($read($temp,$psm));
+                    if($text!=='')return $text;
+                }
+            }
+            return '';
+        } finally {
+            if(is_file($temp))unlink($temp);
+            rmdir($tempDir);
+        }
+    }
+
     public function run(Video $video): void
     {
         $disk=Storage::disk('private');
@@ -45,9 +94,9 @@ final class VideoPipeline
             }
             $video->update(['first_frame_path'=>$frame,'progress'=>5]);
             if($video->ocr_text===null) {
-                $raw=$this->exec([config('realdarkmeme.tesseract'),$disk->path($frame),'stdout','-l','fas','--psm','6']);
-                $video->ocr_text=self::onlyPersian($raw);
+                $video->ocr_text=$this->recognizeText($input,$disk->path($frame));
                 $video->save();
+                if($video->ocr_text==='')ActivityLog::record('ocr.empty','Video '.$video->id.': no Persian text found after OCR fallback.');
             }
             $title=$video->title ?? mb_substr((string)$video->ocr_text,0,72);
             $body=$video->caption_body ?? '';
