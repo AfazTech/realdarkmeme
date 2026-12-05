@@ -33,7 +33,7 @@ try {
                     $label='✅ Ready · #'.$media['video_id'].' · V'.$media['version']."\n\n";
                     $caption=$label.mb_substr($media['caption'],0,1024-mb_strlen($label));
                     $result=$client->sendVideo($id,new Media($media['path']),$caption,keyboard:$keyboard,
-                        extraParams:['protect_content'=>true],duration:$media['duration'],width:$media['width'],height:$media['height'],
+                        duration:$media['duration'],width:$media['width'],height:$media['height'],
                         thumbnail:new Media($media['thumbnail']),cover:new Media($media['cover']),supportsStreaming:true)->await();
                     if(empty($result['result']['message_id']))throw new RuntimeException('Missing message ID');
                 }

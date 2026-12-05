@@ -46,7 +46,7 @@ final class StudioHandler
                     if($op==='title'||$op==='caption'){
                         $label=$op==='title'?'title':'additional caption';
                         $this->client->sendMessage($id,"Edit ".$label." · Video #".$video."\n\nReply to this message with the new ".$label.".\n\nEdit ref: ".$op.':'.$video.':'.$render,
-                            ['force_reply'=>true,'selective'=>false,'input_field_placeholder'=>'New '.$label],protectContent:true)->await();return;
+                            ['force_reply'=>true,'selective'=>false,'input_field_placeholder'=>'New '.$label])->await();return;
                     }
                     $this->bridge->request($op,['telegram_id'=>$id,'video_id'=>$video,'render_id'=>$render]);
                     $this->detail($id,$video,$edit,$op==='approve'?'Approved. Publishing has been queued.':'Render queued. You will receive a notification when complete.');return;
@@ -77,7 +77,7 @@ final class StudioHandler
         catch(\Throwable){try{$this->send($id,'Operation failed. Please try again or check the web panel.');}catch(\Throwable){}}
     }
     private function preview(int $id,int $video,int $render,bool $document): void {
-        $progress=$this->client->sendMessage($id,"⏳ Preparing video #".$video."…",protectContent:true)->await();
+        $progress=$this->client->sendMessage($id,"⏳ Preparing video #".$video."…")->await();
         $messageId=(int)($progress['result']['message_id']??0);
         try {
             $p=$this->bridge->request('preview',['telegram_id'=>$id,'video_id'=>$video,'render_id'=>$render]);
@@ -87,14 +87,14 @@ final class StudioHandler
             $caption='🎬 Video #'.$video.' · '.($p['excerpt']?'Preview excerpt · ':'').$p['duration'].'s';
             $keys=['inline_keyboard'=>[[['text'=>'‹ Video details','callback_data'=>'rdm:video'.$suffix]],[['text'=>'📎 Send as file','callback_data'=>'rdm:file'.$suffix]]]];
             if($document){
-                $this->client->sendDocument($id,new Media($p['path']),$caption,keyboard:$keys,extraParams:['protect_content'=>true])->await();
+                $this->client->sendDocument($id,new Media($p['path']),$caption,keyboard:$keys)->await();
             }else{
-                $result=$this->client->sendVideo($id,new Media($p['path']),$caption,keyboard:$keys,extraParams:['protect_content'=>true],
+                $result=$this->client->sendVideo($id,new Media($p['path']),$caption,keyboard:$keys,
                     duration:$p['duration'],width:$p['width'],height:$p['height'],supportsStreaming:true)->await();
                 if(isset($result['result']['video']['duration'])&&(int)$result['result']['video']['duration']<=0){
                     $bad=(int)($result['result']['message_id']??0);
                     if($bad)try{$this->client->deleteMessage($id,$bad)->await();}catch(\Throwable){}
-                    $this->client->sendDocument($id,new Media($p['path']),$caption."\nTelegram could not read video metadata; sent as a file.",keyboard:$keys,extraParams:['protect_content'=>true])->await();
+                    $this->client->sendDocument($id,new Media($p['path']),$caption."\nTelegram could not read video metadata; sent as a file.",keyboard:$keys)->await();
                 }
             }
         }finally{
@@ -107,7 +107,7 @@ final class StudioHandler
             try{$this->client->editMessageText($id,$edit,$text,$keyboard)->await();return;}
             catch(\Throwable $e){if(str_contains(strtolower($e->getMessage()),'message is not modified'))return;}
         }
-        $this->client->sendMessage($id,$text,$keyboard,protectContent:true)->await();
+        $this->client->sendMessage($id,$text,$keyboard)->await();
     }
     private function menu(int $id,string $message='',?int $edit=null): void {
         $this->send($id,"🎬 RealDarkMeme Studio\n━━━━━━━━━━━━━━━━\n".($message!==''?$message."\n\n":'')."Manage your video workflow.",[[['text'=>'🎞 Video library','callback_data'=>'rdm:list:1']],[['text'=>'🩺 System health','callback_data'=>'rdm:health'],['text'=>'🔔 Notifications','callback_data'=>'rdm:notifications']]],$edit);
