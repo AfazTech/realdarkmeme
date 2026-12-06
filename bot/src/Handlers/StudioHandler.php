@@ -28,32 +28,63 @@ final class StudioHandler
             if($callback){
                 $data=(string)($callback['data']??'');
                 if(preg_match('/^rdm:list:(\d{1,4})$/D',$data,$m)){$this->library($id,(int)$m[1],$edit);return;}
+                if(preg_match('/^rdm:workspace:([a-z_]+)$/D',$data,$m)){$this->library($id,1,$edit,['reset'=>true,'filter'=>$m[1]]);return;}
+                if(preg_match('/^rdm:filter:([a-z_]+)$/D',$data,$m)){$this->library($id,1,$edit,['filter'=>$m[1]]);return;}
+                if(preg_match('/^rdm:channels:(\d+)$/D',$data,$m)){$this->channels($id,(int)$m[1],$edit);return;}
+                if(preg_match('/^rdm:channel:(\d+)$/D',$data,$m)){$this->library($id,1,$edit,['channel'=>(int)$m[1]]);return;}
+                if(preg_match('/^rdm:sort:(new|old)$/D',$data,$m)){$this->library($id,1,$edit,['sort'=>$m[1]]);return;}
+                if($data==='rdm:reset'){$this->library($id,1,$edit,['reset'=>true]);return;}
+                if($data==='rdm:searchclear'){$this->library($id,1,$edit,['search'=>'']);return;}
+                if($data==='rdm:search'){
+                    $this->client->sendMessage($id,"Search by video ID, title, caption or OCR.\nReply with your search query.\nSearch ref: videos",['force_reply'=>true,'input_field_placeholder'=>'Video title or ID'])->await();return;
+                }
+                if(preg_match('/^rdm:np:([a-z_]+):(on|off|video|text)$/D',$data,$m)){
+                    $auth['preferences']=$this->bridge->request('notification_pref',['telegram_id'=>$id,'key'=>$m[1],'value'=>$m[2]]);
+                    $this->notifications($id,$auth,$edit);return;
+                }
                 if($data==='rdm:health'){$this->health($id,$edit);return;}
                 if($data==='rdm:menu'){$this->menu($id,edit:$edit);return;}
                 if($data==='rdm:notifications'){$this->notifications($id,$auth,$edit);return;}
                 if(in_array($data,['rdm:mute','rdm:unmute'],true)){
                     $enabled=$data==='rdm:unmute';
                     $this->bridge->request('mute',['telegram_id'=>$id,'enabled'=>$enabled]);
-                    $this->notifications($id,['notifications'=>$enabled],$edit);return;
+                    $auth['notifications']=$enabled;$this->notifications($id,$auth,$edit);return;
                 }
                 if(preg_match('/^rdm:(video|preview|file|remake|retry|publish|approve|title|caption):(\d+):(\d+)$/D',$data,$m)){
                     $op=$m[1];$video=(int)$m[2];$render=(int)$m[3];
                     if($op==='video'){$this->detail($id,$video,$edit);return;}
                     if($op==='preview'||$op==='file'){$this->preview($id,$video,$render,$op==='file');return;}
                     if($op==='publish'){
-                        $this->send($id,'Confirm publishing video #'.$video.' to ALL enabled Senders.',[[['text'=>'Confirm publish','callback_data'=>'rdm:approve:'.$video.':'.$render]],[['text'=>'Cancel','callback_data'=>'rdm:video:'.$video.':'.$render]]],$edit);return;
+                        $info=$this->bridge->request('publish_info',['telegram_id'=>$id,'video_id'=>$video,'render_id'=>$render]);
+                        $rows=[];$text="Publish review · #".$video."\n".$info['title']."\n\n";
+                        if(!$info['senders'])$text.="No configured senders are currently enabled.";
+                        else{
+                            $text.="This version will be queued to all ".count($info['senders'])." enabled senders:";
+                            foreach(array_slice($info['senders'],0,20) as $sender)$text.="\n• ".mb_substr($sender['name'],0,80)." (".$sender['type'].")";
+                            if(count($info['senders'])>20)$text.="\n… and more.";
+                            $rows[]=[$this->button('Confirm publish','approve:'.$video.':'.$render)];
+                        }
+                        $rows[]=[$this->button('Cancel','video:'.$video.':'.$render)];
+                        $this->send($id,$text,$rows,$edit);return;
                     }
                     if($op==='title'||$op==='caption'){
                         $label=$op==='title'?'title':'additional caption';
                         $this->client->sendMessage($id,"Edit ".$label." · Video #".$video."\n\nReply to this message with the new ".$label.".\n\nEdit ref: ".$op.':'.$video.':'.$render,
                             ['force_reply'=>true,'selective'=>false,'input_field_placeholder'=>'New '.$label])->await();return;
                     }
-                    $this->bridge->request($op,['telegram_id'=>$id,'video_id'=>$video,'render_id'=>$render]);
-                    $this->detail($id,$video,$edit,$op==='approve'?'Approved. Publishing has been queued.':'Render queued. You will receive a notification when complete.');return;
+                    $result=$this->bridge->request($op,['telegram_id'=>$id,'video_id'=>$video,'render_id'=>$render]);
+                    $this->detail($id,$video,$edit,$op==='approve'?'Approved. Queued to '.($result['senders']??0).' sender(s).':'Render queued.');return;
                 }
                 $this->menu($id,edit:$edit);return;
             }
             $reply=$message['reply_to_message']??[];
+            if((string)($reply['from']['id']??'')===(string)($auth['bot_id']??'')&&!empty($reply['from']['is_bot'])
+                &&str_ends_with((string)($reply['text']??''),"\nSearch ref: videos")&&$text!==''&&!str_starts_with($text,'/')){
+                $this->library($id,1,null,['search'=>$text]);return;
+            }
+            if(preg_match('/^\/search(?:@[A-Za-z0-9_]+)?\s+(.+)$/sD',$text,$m)){$this->library($id,1,null,['search'=>$m[1]]);return;}
+            if(preg_match('/^\/(ready|published|publishing|failed)$/D',$text,$m)){$this->library($id,1,null,['reset'=>true,'filter'=>$m[1]]);return;}
+            if($text==='/notifications'){$this->notifications($id,$auth);return;}
             if((string)($reply['from']['id']??'')===(string)($auth['bot_id']??'')&&!empty($reply['from']['is_bot'])
                 &&preg_match('/\nEdit ref: (title|caption):(\d+):(\d+)$/D',(string)($reply['text']??''),$m)&&$text!==''&&!str_starts_with($text,'/')){
                 $op=$m[1]==='title'?'remake':'caption';
@@ -109,25 +140,68 @@ final class StudioHandler
         }
         $this->client->sendMessage($id,$text,$keyboard)->await();
     }
+    private function button(string $text,string $callback): array {return ['text'=>$text,'callback_data'=>'rdm:'.$callback];}
     private function menu(int $id,string $message='',?int $edit=null): void {
-        $this->send($id,"🎬 RealDarkMeme Studio\n━━━━━━━━━━━━━━━━\n".($message!==''?$message."\n\n":'')."Manage your video workflow.",[[['text'=>'🎞 Video library','callback_data'=>'rdm:list:1']],[['text'=>'🩺 System health','callback_data'=>'rdm:health'],['text'=>'🔔 Notifications','callback_data'=>'rdm:notifications']]],$edit);
+        $c=$this->bridge->request('dashboard',['telegram_id'=>$id]);
+        $rows=[
+            [$this->button('✅ Ready · '.$c['ready'],'workspace:ready'),$this->button('📤 Published · '.$c['published'],'workspace:published')],
+            [$this->button('⏳ Publishing · '.$c['publishing'],'workspace:publishing'),$this->button('⚠️ Partial · '.$c['partial'],'workspace:partial')],
+            [$this->button('❌ Publish errors · '.$c['publish_failed'],'workspace:publish_failed'),$this->button('⚙️ Processing · '.$c['processing'],'workspace:processing')],
+            [$this->button('Render errors · '.$c['failed'],'workspace:failed'),$this->button('All videos · '.$c['all'],'workspace:all')],
+            [$this->button('🔔 Notifications','notifications'),$this->button('System health','health')],
+            [$this->button('Search','search'),$this->button('Refresh','menu')],
+        ];
+        $this->send($id,"RealDarkMeme Studio\n━━━━━━━━━━━━━━━━\n".($message!==''?$message."\n\n":'')."Review queue: ".$c['ready']."\nPublished (current version): ".$c['published']."\nChoose a workspace.",$rows,$edit);
     }
     private function notifications(int $id,array $auth,?int $edit=null): void {
-        $on=$auth['notifications'];
-        $this->send($id,"🔔 Notifications\n━━━━━━━━━━━━━━━━\nStatus: ".($on?'Enabled':'Muted')."\n\nReceive the complete rendered video when it is ready for review.",[[['text'=>$on?'🔕 Mute notifications':'🔔 Enable notifications','callback_data'=>$on?'rdm:mute':'rdm:unmute']],[['text'=>'‹ Main menu','callback_data'=>'rdm:menu']]],$edit);
+        $on=$auth['notifications'];$p=$auth['preferences'];
+        $rows=[[$this->button($on?'🔕 Pause all':'🔔 Resume all',$on?'mute':'unmute')]];
+        foreach(['ready'=>'Ready for review','published'=>'Published (per sender)','publish_error'=>'Publication errors','render_error'=>'Render / download errors','incoming'=>'New source videos'] as $key=>$label)
+            $rows[]=[ $this->button(($p[$key]?'✅ ':'◻️ ').$label,'np:'.$key.':'.($p[$key]?'off':'on')) ];
+        $rows[]=[ $this->button(($p['mode']==='video'?'✓ ':'').'Full video','np:mode:video'),$this->button(($p['mode']==='text'?'✓ ':'').'Text only','np:mode:text') ];
+        $rows[]=[$this->button('‹ Main menu','menu')];
+        $this->send($id,"Notification center\n━━━━━━━━━━━━━━━━\nStatus: ".($on?'Active':'Paused')."\n\nSelect events individually. Ready alerts can include the full video or a lightweight text with action buttons. Preferences are saved for your account.",$rows,$edit);
     }
     private function status(string $s): string {
         return match($s){'ready'=>'✅ Ready','failed'=>'❌ Failed','queued'=>'⏳ Queued','processing'=>'⚙️ Rendering','downloading'=>'📥 Downloading',default=>ucfirst($s)};
     }
-    private function library(int $id,int $page,?int $edit=null): void {
-        $data=$this->bridge->request('list',['telegram_id'=>$id,'page'=>$page]);$rows=[];
-        foreach($data['items'] as $v)$rows[]=[['text'=>$this->status($v['status']).' · #'.$v['id'].' · '.mb_substr(preg_replace('/\s+/u',' ',$v['title']),0,26),'callback_data'=>'rdm:video:'.$v['id'].':'.$v['render_id']]];
+    private function publicationStatus(array $v): string {
+        if($v['status']!=='ready')return $this->status($v['status']);
+        $c=$v['publication_counts'];$total=array_sum($c);$sent=$c['sent']??0;
+        if(!$total)return $this->status($v['status']);
+        if($sent===$total)return '📤 Published';
+        if($sent)return '⚠️ Partial '.$sent.'/'.$total;
+        if(($c['failed']??0)+($c['uncertain']??0))return '❌ Publish error';
+        return '⏳ Publishing';
+    }
+    private function library(int $id,int $page,?int $edit=null,array $change=[]): void {
+        $data=$this->bridge->request($change?'library_pref':'list',['telegram_id'=>$id,'page'=>$page]+$change);
+        $p=$data['preferences'];$rows=[];
+        foreach([['all'=>'All','ready'=>'Ready','published'=>'Published'],['publishing'=>'Publishing','partial'=>'Partial','publish_failed'=>'Pub errors'],['processing'=>'Processing','failed'=>'Render errors']] as $group){
+            $row=[];foreach($group as $key=>$label)$row[]=$this->button(($p['filter']===$key?'✓ ':'').$label,'filter:'.$key);
+            $rows[]=$row;
+        }
+        foreach($data['items'] as $v)$rows[]=[$this->button($this->publicationStatus($v).' · #'.$v['id'].' · '.mb_substr(preg_replace('/\s+/u',' ',$v['title']),0,34),'video:'.$v['id'].':'.$v['render_id'])];
         $nav=[];
-        if($page>1)$nav[]=['text'=>'‹ Previous','callback_data'=>'rdm:list:'.($page-1)];
-        if($page<$data['last'])$nav[]=['text'=>'Next ›','callback_data'=>'rdm:list:'.($page+1)];
+        if($data['page']>1)$nav[]=$this->button('‹ Previous','list:'.($data['page']-1));
+        $nav[]=$this->button('↻ '.$data['page'].'/'.$data['last'],'list:'.$data['page']);
+        if($data['page']<$data['last'])$nav[]=$this->button('Next ›','list:'.($data['page']+1));
+        $rows[]=$nav;
+        $rows[]=[$this->button('Source channel','channels:1'),$this->button($p['sort']==='new'?'Newest ↓':'Oldest ↑','sort:'.($p['sort']==='new'?'old':'new'))];
+        $rows[]=[$this->button('Search','search'),$this->button('Reset filters','reset')];
+        if($p['search']!=='')$rows[]=[$this->button('Clear search','searchclear')];
+        $rows[]=[$this->button('‹ Main menu','menu')];
+        $this->send($id,"Video workspace · ".$data['total']." results\n━━━━━━━━━━━━━━━━\nFilter: ".str_replace('_',' ',$p['filter'])."\nSource: ".($data['channel_label']??'All channels')."\nSearch: ".($p['search']?:'—')."\nPage ".$data['page'].' / '.$data['last']."\n\n".($data['items']?'Select a video.':'No matching videos.'),$rows,$edit);
+    }
+    private function channels(int $id,int $page,?int $edit): void {
+        $d=$this->bridge->request('channels',['telegram_id'=>$id,'page'=>$page]);
+        $rows=[[$this->button('All source channels','channel:0')]];
+        foreach($d['items'] as $c)$rows[]=[$this->button(mb_substr($c['label'],0,48),'channel:'.$c['id'])];
+        $nav=[];if($page>1)$nav[]=$this->button('‹ Previous','channels:'.($page-1));
+        if($page<$d['last'])$nav[]=$this->button('Next ›','channels:'.($page+1));
         if($nav)$rows[]=$nav;
-        $rows[]=[['text'=>'↻ Refresh','callback_data'=>'rdm:list:'.$page],['text'=>'‹ Main menu','callback_data'=>'rdm:menu']];
-        $this->send($id,"🎞 Video library\n━━━━━━━━━━━━━━━━\nPage ".$data['page'].' of '.$data['last']."\n\n".($data['items']?'Select a video to view or manage it.':'No videos yet.'),$rows,$edit);
+        $rows[]=[$this->button('‹ Video workspace','list:1')];
+        $this->send($id,"Filter by source channel\nPage ".$d['page'].' / '.$d['last'],$rows,$edit);
     }
     private function detail(int $id,int $video,?int $edit=null,string $notice=''): void {
         $v=$this->bridge->request('video',['telegram_id'=>$id,'video_id'=>$video]);
@@ -139,7 +213,10 @@ final class StudioHandler
         if($v['status']==='ready'&&!$v['approved'])$rows[]=[['text'=>'📝 Edit caption','callback_data'=>'rdm:caption'.$suffix]];
         $rows[]=[['text'=>'↻ Refresh','callback_data'=>'rdm:video'.$suffix],['text'=>'🌐 Web panel','url'=>$v['panel_url']]];
         $rows[]=[['text'=>'‹ Video library','callback_data'=>'rdm:list:1'],['text'=>'⌂ Menu','callback_data'=>'rdm:menu']];
-        $this->send($id,"🎬 Video #".$video.' · '.($v['version']?'V'.$v['version']:'Original')."\n━━━━━━━━━━━━━━━━\n".$this->status($v['status']).' · '.$v['progress']."%\nSource: ".($v['channel']??'—')."\nApproval: ".($v['approved']?'Approved':'Pending')."\n\n".($notice!==''?$notice."\n\n":'')."Title\n".$v['title']."\n\nCaption\n".($v['caption']?:'—'),$rows,$edit);
+        $delivery="";
+        foreach(array_slice($v['publications'],0,15) as $p)$delivery.="\n• ".mb_substr($p['name'],0,50).": ".$p['status'].($p['sent_at']?' · '.$p['sent_at']:'');
+        if(count($v['publications'])>15)$delivery.="\nMore senders in web panel.";
+        $this->send($id,"🎬 Video #".$video.' · '.($v['version']?'V'.$v['version']:'Original')."\n━━━━━━━━━━━━━━━━\n".$this->publicationStatus($v).' · '.$v['progress']."%\nSource: ".($v['channel']??'—')."\nApproval: ".($v['approved']?'Approved':'Pending').($delivery?"\nDelivery by sender:".$delivery:'')."\n\n".($notice!==''?$notice."\n\n":'')."Title\n".$v['title']."\n\nCaption\n".($v['caption']?:'—'),$rows,$edit);
     }
     private function health(int $id,?int $edit=null): void {
         $h=$this->bridge->request('health',['telegram_id'=>$id]);$text="🩺 System health\n━━━━━━━━━━━━━━━━\n".($h['ready']?'✅ Ready':'⚠️ Needs attention')."\n\nTelegram: ".($h['connected']?'✅ Connected':'❌ Not connected')."\nSources: ".$h['verified'].' / '.$h['sources']."\nListener: ".($h['listening']?'✅ Listening':$h['listener'])."\n";

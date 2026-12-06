@@ -18,9 +18,21 @@ try {
         foreach($bridge->request('events') as $event){
             $id=$event['telegram_id'];
             if(($backoff[$id]??0)>time())continue;
-            $media=null;
+            $media=null;$result=null;
             try {
                 $params=['telegram_id'=>$id,'event_id'=>$event['event_id']];
+                $eventData=$bridge->request('notification_event',$params);
+                if(!$eventData){$bridge->request('ack',$params);continue;}
+                if($eventData['mode']==='text'){
+                    $suffix=':'.$eventData['video_id'].':'.$eventData['render_id'];
+                    $rows=[[['text'=>'Video details','callback_data'=>'rdm:video'.$suffix]]];
+                    if($eventData['kind']==='ready')$rows[]=[['text'=>'Watch video','callback_data'=>'rdm:preview'.$suffix],['text'=>'Approve & publish','callback_data'=>'rdm:publish'.$suffix]];
+                    $rows[]=[['text'=>'Notification settings','callback_data'=>'rdm:notifications']];
+                    if($bridge->request('notification_event',$params)!==$eventData)continue;
+                    $result=$client->sendMessage($id,$eventData['text'],['inline_keyboard'=>$rows])->await();
+                    if(empty($result['result']['message_id']))throw new RuntimeException('Missing message ID');
+                    $bridge->request('ack',$params);unset($backoff[$id]);continue;
+                }
                 $media=$bridge->request('ready_media',$params);
                 if($media&&$bridge->request('ready_check',$params+['render_id'=>$media['render_id']])){
                     $suffix=':'.$media['video_id'].':'.$media['render_id'];
@@ -36,6 +48,10 @@ try {
                         duration:$media['duration'],width:$media['width'],height:$media['height'],
                         thumbnail:new Media($media['thumbnail']),cover:new Media($media['cover']),supportsStreaming:true)->await();
                     if(empty($result['result']['message_id']))throw new RuntimeException('Missing message ID');
+                }
+                if(!$media||!isset($result['result']['message_id'])){
+                    $latest=$bridge->request('notification_event',$params);
+                    if($latest)continue;
                 }
                 $bridge->request('ack',$params);
                 unset($backoff[$id]);

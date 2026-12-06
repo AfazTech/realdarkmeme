@@ -3,7 +3,7 @@ namespace App\Console\Commands;
 
 use App\Actions\VideoActions;
 use App\Models\{ActivityLog,Video};
-use App\Services\{ManagementBotConfig,BotAdminAccess,StudioHealthStatus,ReadyVideoNotifications};
+use App\Services\{ManagementBotConfig,BotAdminAccess,StudioHealthStatus,ReadyVideoNotifications,BotLibrary,BotNotificationPreferences};
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\{DB,Storage};
 use Illuminate\Validation\ValidationException;
@@ -44,11 +44,13 @@ class ManagementBotBridge extends Command
         }
         $admin=$access->admin($id);
         if(!$admin)$this->reject('Access denied. Connect your Telegram account from the web panel.');
-        if($op==='auth')return ['linked'=>true,'notifications'=>(bool)$admin->notifications,'bot_id'=>$cfg['bot_id']];
+        if($op==='auth')return ['linked'=>true,'notifications'=>(bool)$admin->notifications,'bot_id'=>$cfg['bot_id'],'preferences'=>BotNotificationPreferences::get($admin)];
+        if($op==='notification_pref')return BotNotificationPreferences::set($admin,(string)($r['key']??''),(string)($r['value']??''));
+        if($op==='notification_event')return app(ReadyVideoNotifications::class)->notification((int)($r['event_id']??0),$admin);
         if(in_array($op,['ready_media','ready_check'],true)){
             $service=app(ReadyVideoNotifications::class);
             $video=$service->current((int)($r['event_id']??0),$admin);
-            if(!$video)return null;
+            if(!$video||BotNotificationPreferences::get($admin)['mode']!=='video')return null;
             if($op==='ready_check')return (int)$video->current_render_id===(int)($r['render_id']??0);
             return $service->prepare($video);
         }
@@ -62,14 +64,28 @@ class ManagementBotBridge extends Command
             return true;
         }
         if($op==='health')return app(StudioHealthStatus::class)->snapshot();
-        if($op==='list'){
-            $page=max(1,min(1000,(int)($r['page']??1)));
-            $items=Video::with('currentRender')->latest('id')->paginate(8,['*'],'page',$page);
-            return ['page'=>$items->currentPage(),'last'=>$items->lastPage(),'items'=>$items->getCollection()->map(fn($v)=>$this->summary($v))->all()];
+        $library=app(BotLibrary::class);
+        if($op==='dashboard')return $library->counts();
+        if($op==='channels')return $library->channels(max(1,min(1000,(int)($r['page']??1))));
+        if($op==='list'||$op==='library_pref'){
+            $prefs=$op==='library_pref'?$library->change($admin,$r):$library->preferences($admin);
+            $page=max(1,min(100000,(int)($r['page']??1)));
+            $query=$library->query($prefs)->orderBy('id',$prefs['sort']==='old'?'asc':'desc');
+            $items=$query->paginate(8,['*'],'page',$page);
+            if($page>$items->lastPage())$items=$query->paginate(8,['*'],'page',$items->lastPage());
+            return ['page'=>$items->currentPage(),'last'=>$items->lastPage(),'total'=>$items->total(),'preferences'=>$prefs,
+                'channel_label'=>$prefs['channel']?\App\Models\Channel::find($prefs['channel'])?->label:null,
+                'items'=>$items->getCollection()->map(fn($v)=>$this->summary($v))->all()];
         }
         $v=Video::find((int)($r['video_id']??0));
         if(!$v)$this->reject('Video not found.');
-        if($op==='video')return $this->summary($v);
+        if($op==='video')return $this->summary($v->load(['channel','currentRender.publications.sender']));
+        if($op==='publish_info'){
+            if((int)($v->current_render_id??0)!==(int)($r['render_id']??-1)||$v->status!=='ready'||$v->currentRender?->status!=='ready'||$v->currentRender->publications()->exists())
+                $this->reject('This version is no longer waiting for approval. Open video details.');
+            $senders=\App\Models\Sender::query()->where('enabled',true)->whereNotNull('token')->where('destination','!=','')->orderBy('id')->get(['id','name','type']);
+            return ['senders'=>$senders->toArray(),'title'=>mb_substr($v->title??'Untitled',0,200)];
+        }
         if($op==='preview'){
             if((int)($v->current_render_id??0)!==(int)($r['render_id']??-1))$this->reject('This version changed. Open the latest video first.');
             return $this->preview($v);
@@ -87,9 +103,13 @@ class ManagementBotBridge extends Command
     }
     private function summary(Video $v): array {
         $render=$v->currentRender;
-        return ['id'=>$v->id,'title'=>mb_substr($v->title??$v->ocr_text??'Untitled video',0,300),
+        $publications=$render?->publications??collect();
+        $statuses=$publications->countBy('status');
+        return ['publication_counts'=>$statuses->all(),'publications'=>$publications->map(fn($p)=>[
+            'name'=>$p->sender?->name??'Removed sender','status'=>$p->status,'sent_at'=>$p->sent_at?->toDateTimeString()
+        ])->all(),'id'=>$v->id,'title'=>mb_substr($v->title??$v->ocr_text??'Untitled video',0,300),
             'status'=>$v->status,'progress'=>$v->progress,'render_id'=>(int)($v->current_render_id??0),'version'=>$render?->version,
-            'approved'=>$render?->publications()->exists()??false,'channel'=>$v->channel?->label,'has_video'=>(bool)($render?->output_path??$v->source_path),'caption'=>mb_substr($v->caption??$render?->caption??'',0,1024),
+            'approved'=>$publications->isNotEmpty(),'channel'=>$v->channel?->label,'has_video'=>(bool)($render?->output_path??$v->source_path),'caption'=>mb_substr($v->caption??$render?->caption??'',0,1024),
             'panel_url'=>rtrim(config('app.url'),'/').'/videos/'.$v->id];
     }
     private function preview(Video $v): array {
