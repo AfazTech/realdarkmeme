@@ -50,9 +50,13 @@ final class StudioHandler
                     $this->bridge->request('mute',['telegram_id'=>$id,'enabled'=>$enabled]);
                     $auth['notifications']=$enabled;$this->notifications($id,$auth,$edit);return;
                 }
-                if(preg_match('/^rdm:(video|preview|file|remake|retry|publish|approve|title|caption):(\d+):(\d+)$/D',$data,$m)){
+                if(preg_match('/^rdm:(video|preview|file|remake|retry|publish|approve|title|caption|ignore|restore):(\d+):(\d+)$/D',$data,$m)){
                     $op=$m[1];$video=(int)$m[2];$render=(int)$m[3];
                     if($op==='video'){$this->detail($id,$video,$edit);return;}
+                    if(in_array($op,['ignore','restore'],true)){
+                        $this->bridge->request($op,['telegram_id'=>$id,'video_id'=>$video,'render_id'=>$render]);
+                        $this->detail($id,$video,$edit,$op==='ignore'?'Video ignored. Restore it anytime from Ignored.':'Video restored.');return;
+                    }
                     if($op==='preview'||$op==='file'){$this->preview($id,$video,$render,$op==='file');return;}
                     if($op==='publish'){
                         $info=$this->bridge->request('publish_info',['telegram_id'=>$id,'video_id'=>$video,'render_id'=>$render]);
@@ -83,7 +87,7 @@ final class StudioHandler
                 $this->library($id,1,null,['search'=>$text]);return;
             }
             if(preg_match('/^\/search(?:@[A-Za-z0-9_]+)?\s+(.+)$/sD',$text,$m)){$this->library($id,1,null,['search'=>$m[1]]);return;}
-            if(preg_match('/^\/(ready|published|publishing|failed)$/D',$text,$m)){$this->library($id,1,null,['reset'=>true,'filter'=>$m[1]]);return;}
+            if(preg_match('/^\/(ready|published|publishing|failed|ignored)$/D',$text,$m)){$this->library($id,1,null,['reset'=>true,'filter'=>$m[1]]);return;}
             if($text==='/notifications'){$this->notifications($id,$auth);return;}
             if((string)($reply['from']['id']??'')===(string)($auth['bot_id']??'')&&!empty($reply['from']['is_bot'])
                 &&preg_match('/\nEdit ref: (title|caption):(\d+):(\d+)$/D',(string)($reply['text']??''),$m)&&$text!==''&&!str_starts_with($text,'/')){
@@ -148,6 +152,7 @@ final class StudioHandler
             [$this->button('⏳ Publishing · '.$c['publishing'],'workspace:publishing'),$this->button('⚠️ Partial · '.$c['partial'],'workspace:partial')],
             [$this->button('❌ Publish errors · '.$c['publish_failed'],'workspace:publish_failed'),$this->button('⚙️ Processing · '.$c['processing'],'workspace:processing')],
             [$this->button('Render errors · '.$c['failed'],'workspace:failed'),$this->button('All videos · '.$c['all'],'workspace:all')],
+            [$this->button('Ignored · '.$c['ignored'],'workspace:ignored')],
             [$this->button('🔔 Notifications','notifications'),$this->button('System health','health')],
             [$this->button('Search','search'),$this->button('Refresh','menu')],
         ];
@@ -163,7 +168,7 @@ final class StudioHandler
         $this->send($id,"Notification center\n━━━━━━━━━━━━━━━━\nStatus: ".($on?'Active':'Paused')."\n\nSelect events individually. Ready alerts can include the full video or a lightweight text with action buttons. Preferences are saved for your account.",$rows,$edit);
     }
     private function status(string $s): string {
-        return match($s){'ready'=>'✅ Ready','failed'=>'❌ Failed','queued'=>'⏳ Queued','processing'=>'⚙️ Rendering','downloading'=>'📥 Downloading',default=>ucfirst($s)};
+        return match($s){'ready'=>'✅ Ready','failed'=>'❌ Failed','queued'=>'⏳ Queued','processing'=>'⚙️ Rendering','downloading'=>'📥 Downloading','ignored'=>'⊘ Ignored',default=>ucfirst($s)};
     }
     private function publicationStatus(array $v): string {
         if($v['status']!=='ready')return $this->status($v['status']);
@@ -177,7 +182,7 @@ final class StudioHandler
     private function library(int $id,int $page,?int $edit=null,array $change=[]): void {
         $data=$this->bridge->request($change?'library_pref':'list',['telegram_id'=>$id,'page'=>$page]+$change);
         $p=$data['preferences'];$rows=[];
-        foreach([['all'=>'All','ready'=>'Ready','published'=>'Published'],['publishing'=>'Publishing','partial'=>'Partial','publish_failed'=>'Pub errors'],['processing'=>'Processing','failed'=>'Render errors']] as $group){
+        foreach([['all'=>'All','ready'=>'Ready','published'=>'Published'],['publishing'=>'Publishing','partial'=>'Partial','publish_failed'=>'Pub errors'],['processing'=>'Processing','failed'=>'Render errors','ignored'=>'Ignored']] as $group){
             $row=[];foreach($group as $key=>$label)$row[]=$this->button(($p['filter']===$key?'✓ ':'').$label,'filter:'.$key);
             $rows[]=$row;
         }
@@ -206,6 +211,8 @@ final class StudioHandler
     private function detail(int $id,int $video,?int $edit=null,string $notice=''): void {
         $v=$this->bridge->request('video',['telegram_id'=>$id,'video_id'=>$video]);
         $suffix=':'.$video.':'.$v['render_id'];$rows=[];
+        if($v['can_ignore'])$rows[]=[$this->button('⊘ Ignore video','ignore'.$suffix)];
+        if($v['status']==='ignored')$rows[]=[$this->button('↶ Restore video','restore'.$suffix)];
         if($v['has_video'])$rows[]=[['text'=>'▶️ Watch video','callback_data'=>'rdm:preview'.$suffix],['text'=>'📎 File','callback_data'=>'rdm:file'.$suffix]];
         if($v['status']==='ready'&&!$v['approved'])$rows[]=[['text'=>'✅ Approve & publish','callback_data'=>'rdm:publish'.$suffix]];
         if(in_array($v['status'],['ready','failed'],true))$rows[]=[['text'=>'🔄 Remake','callback_data'=>'rdm:remake'.$suffix],['text'=>'✏️ Edit title','callback_data'=>'rdm:title'.$suffix]];

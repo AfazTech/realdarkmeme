@@ -12,6 +12,8 @@ Route::middleware(['admin.ip','auth'])->group(function(){
  Route::get('/queues',[QueueMonitorController::class,'index'])->name('queues.index');
  Route::get('/videos',[VideoController::class,'index'])->name('videos.index');
  Route::get('/videos/{video}',[VideoController::class,'show'])->name('videos.show');
+ Route::post('/videos/{video}/ignore',[VideoController::class,'ignore'])->name('videos.ignore');
+ Route::post('/videos/{video}/restore',[VideoController::class,'restore'])->name('videos.restore');
  Route::post('/videos/{video}/caption',[VideoController::class,'caption'])->name('videos.caption');
  Route::post('/videos/{video}/remake',[VideoController::class,'remake'])->name('videos.remake');
  Route::post('/videos/{video}/retry-render',[VideoController::class,'retry'])->name('videos.retry');

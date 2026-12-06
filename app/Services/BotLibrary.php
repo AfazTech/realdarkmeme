@@ -8,7 +8,7 @@ use Illuminate\Validation\ValidationException;
 
 final class BotLibrary
 {
-    public const FILTERS=['all','ready','published','publishing','partial','publish_failed','processing','failed'];
+    public const FILTERS=['all','ready','published','publishing','partial','publish_failed','processing','failed','ignored'];
     public function preferences(object $admin): array {
         return array_replace(['filter'=>'all','channel'=>0,'sort'=>'new','search'=>''],json_decode($admin->library_preferences??'null',true)??[]);
     }
@@ -35,7 +35,7 @@ final class BotLibrary
         return $p;
     }
     public function query(array $p): Builder {
-        $q=Video::query()->with(['channel','currentRender.publications.sender']);
+        $q=Video::query()->with(['channel','currentRender.publications.sender'])->withExists('publications as has_publications');
         if($p['channel'])$q->where('channel_id',$p['channel']);
         if($p['search']!==''){
             $term=$p['search'];
@@ -60,6 +60,7 @@ final class BotLibrary
             'publish_failed'=>$q->where('status','ready')->whereHas($rel,$failed),
             'processing'=>$q->whereIn('status',['queued','processing','downloading']),
             'failed'=>$q->where('status','failed'),
+            'ignored'=>$q->where('status','ignored'),
             default=>$q
         };
     }

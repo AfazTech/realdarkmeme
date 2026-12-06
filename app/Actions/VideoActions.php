@@ -11,6 +11,27 @@ final class VideoActions
     if($expected!==null && (int)($video->current_render_id??0)!==$expected)
         throw ValidationException::withMessages(['video'=>'This video version changed. Open the latest version and try again.']);
  }
+ public function ignore(Video $video,int $actor,?int $expected=null): void {
+    DB::transaction(function()use($video,$actor,$expected){
+        $locked=Video::whereKey($video->id)->lockForUpdate()->firstOrFail();
+        $this->checkVersion($locked,$expected);
+        if($locked->status==='ignored')return;
+        if(!$locked->canIgnore())throw ValidationException::withMessages(['video'=>'Only ready or failed videos without any publication can be ignored.']);
+        $locked->update(['ignored_from_status'=>$locked->status,'status'=>'ignored']);
+        ActivityLog::record('video.ignored','Video '.$locked->id,$actor);
+    });
+ }
+ public function restore(Video $video,int $actor,?int $expected=null): void {
+    DB::transaction(function()use($video,$actor,$expected){
+        $locked=Video::whereKey($video->id)->lockForUpdate()->firstOrFail();
+        $this->checkVersion($locked,$expected);
+        if($locked->status!=='ignored')throw ValidationException::withMessages(['video'=>'This video is not ignored.']);
+        $previous=$locked->ignored_from_status;
+        if(!in_array($previous,['ready','failed'],true))throw ValidationException::withMessages(['video'=>'Previous status is unavailable.']);
+        $locked->update(['status'=>$previous,'ignored_from_status'=>null]);
+        ActivityLog::record('video.restored','Video '.$locked->id,$actor);
+    });
+ }
  public function caption(Video $video, array $input, int $actor, ?int $expected=null): void
  {
      $data=Validator::make($input,['caption_body'=>'nullable|string|max:6500'])->validate();

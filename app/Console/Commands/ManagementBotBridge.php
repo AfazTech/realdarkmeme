@@ -94,6 +94,8 @@ class ManagementBotBridge extends Command
         if($expected===false||$expected<0)$this->reject('Open the latest version first.');
         $actor=(int)$admin->user_id;
         return match($op){
+            'ignore'=>$actions->ignore($v,$actor,$expected),
+            'restore'=>$actions->restore($v,$actor,$expected),
             'remake'=>$actions->remake($v,array_key_exists('title',$r)?['title'=>$r['title']]:[],$actor,$expected),
             'caption'=>$actions->caption($v,['caption_body'=>$r['caption']??''],$actor,$expected),
             'retry'=>$actions->retry($v,$actor,$expected),
@@ -108,7 +110,7 @@ class ManagementBotBridge extends Command
         return ['publication_counts'=>$statuses->all(),'publications'=>$publications->map(fn($p)=>[
             'name'=>$p->sender?->name??'Removed sender','status'=>$p->status,'sent_at'=>$p->sent_at?->toDateTimeString()
         ])->all(),'id'=>$v->id,'title'=>mb_substr($v->title??$v->ocr_text??'Untitled video',0,300),
-            'status'=>$v->status,'progress'=>$v->progress,'render_id'=>(int)($v->current_render_id??0),'version'=>$render?->version,
+            'status'=>$v->status,'can_ignore'=>$v->canIgnore(),'progress'=>$v->progress,'render_id'=>(int)($v->current_render_id??0),'version'=>$render?->version,
             'approved'=>$publications->isNotEmpty(),'channel'=>$v->channel?->label,'has_video'=>(bool)($render?->output_path??$v->source_path),'caption'=>mb_substr($v->caption??$render?->caption??'',0,1024),
             'panel_url'=>rtrim(config('app.url'),'/').'/videos/'.$v->id];
     }

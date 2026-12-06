@@ -44,7 +44,7 @@ $pub($queued,'queued','@a');
 $pub($partial,'sent','@a');
 $error=$pub($partial,'uncertain','@b');
 $l=app(BotLibrary::class);
-check($l->counts()===['all'=>6,'ready'=>1,'published'=>1,'publishing'=>1,'partial'=>1,'publish_failed'=>1,'processing'=>1,'failed'=>1],'workspace counts distinguish render and delivery');
+check($l->counts()===['all'=>6,'ready'=>1,'published'=>1,'publishing'=>1,'partial'=>1,'publish_failed'=>1,'processing'=>1,'failed'=>1,'ignored'=>0],'workspace counts distinguish render and delivery');
 $prefs=$l->change($admin(),['filter'=>'ready','channel'=>$c->id,'search'=>'Review','sort'=>'old']);
 check($l->query($prefs)->pluck('id')->all()===[$ready->id],'combined channel/search/status filters');
 check($l->preferences($admin())===$prefs,'filters persist');
@@ -76,3 +76,27 @@ check($n->notification($event,$admin())===null,'ready notification disabled imme
 DB::table('bot_admins')->where('id',$adminId)->update(['notifications'=>false]);
 check($n->events()===[],'master mute');
 echo "All workspace regression checks passed.\n";
+
+DB::table('bot_admins')->where('id',$adminId)->update(['notifications'=>true]);
+BotNotificationPreferences::set($admin(),'ready','on');
+ActivityLog::record('render.ready','Video '.$ready->id.' / version 1');
+$event=ActivityLog::max('id');
+check($n->current($event,$admin())?->id===$ready->id,'ready alert eligible before ignore');
+$actions=app(App\Actions\VideoActions::class);
+$actions->ignore($ready,$u->id,$ready->current_render_id);
+check($ready->fresh()->status==='ignored','ready video becomes ignored');
+check($l->counts()['ready']===0&&$l->counts()['ignored']===1,'ignored excluded from ready workspace');
+check($l->query(['filter'=>'ignored','channel'=>0,'search'=>'','sort'=>'new'])->first()->id===$ready->id,'ignored filter returns archived video');
+check($n->current($event,$admin())===null,'ignored render not eligible for notification');
+try{$actions->approve($ready,$u->id,$ready->current_render_id);throw new RuntimeException('Ignored video approved');}catch(ValidationException){}
+try{$actions->ignore($sent,$u->id,$sent->current_render_id);throw new RuntimeException('Published video ignored');}catch(ValidationException){}
+try{$actions->ignore($queued,$u->id,$queued->current_render_id);throw new RuntimeException('Approved video ignored');}catch(ValidationException){}
+try{$actions->ignore($processing,$u->id,$processing->current_render_id);throw new RuntimeException('Processing video ignored');}catch(ValidationException){}
+try{$actions->restore($ready,$u->id,$ready->current_render_id+1);throw new RuntimeException('Stale restore accepted');}catch(ValidationException){}
+$actions->restore($ready,$u->id,$ready->current_render_id);
+check($ready->fresh()->status==='ready'&&$l->counts()['ready']===1,'restore returns ready without rerender');
+$actions->ignore($failed,$u->id,$failed->current_render_id);
+$actions->restore($failed,$u->id,$failed->current_render_id);
+check($failed->fresh()->status==='failed','restore preserves failed status');
+check(ActivityLog::where('event','video.ignored')->count()===2,'ignore audit trail');
+echo "All ignore regression checks passed.\n";

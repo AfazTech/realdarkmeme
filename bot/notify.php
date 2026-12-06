@@ -26,7 +26,10 @@ try {
                 if($eventData['mode']==='text'){
                     $suffix=':'.$eventData['video_id'].':'.$eventData['render_id'];
                     $rows=[[['text'=>'Video details','callback_data'=>'rdm:video'.$suffix]]];
-                    if($eventData['kind']==='ready')$rows[]=[['text'=>'Watch video','callback_data'=>'rdm:preview'.$suffix],['text'=>'Approve & publish','callback_data'=>'rdm:publish'.$suffix]];
+                    if($eventData['kind']==='ready'){
+                        $rows[]=[['text'=>'Watch video','callback_data'=>'rdm:preview'.$suffix],['text'=>'Approve & publish','callback_data'=>'rdm:publish'.$suffix]];
+                        $rows[]=[['text'=>'Ignore video','callback_data'=>'rdm:ignore'.$suffix]];
+                    }
                     $rows[]=[['text'=>'Notification settings','callback_data'=>'rdm:notifications']];
                     if($bridge->request('notification_event',$params)!==$eventData)continue;
                     $result=$client->sendMessage($id,$eventData['text'],['inline_keyboard'=>$rows])->await();
@@ -37,7 +40,7 @@ try {
                 if($media&&$bridge->request('ready_check',$params+['render_id'=>$media['render_id']])){
                     $suffix=':'.$media['video_id'].':'.$media['render_id'];
                     $keyboard=['inline_keyboard'=>[
-                        [['text'=>'✅ Approve & publish','callback_data'=>'rdm:publish'.$suffix]],
+                        [['text'=>'✅ Approve & publish','callback_data'=>'rdm:publish'.$suffix],['text'=>'⊘ Ignore','callback_data'=>'rdm:ignore'.$suffix]],
                         [['text'=>'✏️ Edit title','callback_data'=>'rdm:title'.$suffix],['text'=>'📝 Edit caption','callback_data'=>'rdm:caption'.$suffix]],
                         [['text'=>'🔄 Remake','callback_data'=>'rdm:remake'.$suffix],['text'=>'Video details','callback_data'=>'rdm:video'.$suffix]],
                         [['text'=>'🌐 Web panel','url'=>$media['panel_url']]],

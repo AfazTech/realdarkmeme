@@ -13,6 +13,9 @@ $canPublish=$video->status==='ready' && $currentRender?->status==='ready' && $cu
   @if($currentRender && $video->status==='ready')<a class="btn btn-dark" href="{{ route('videos.download',$video) }}">Download MP4 <svg class="ico"><use href="#i-upload"/></svg></a>@endif
  </div>
 </div>
+@if($video->canIgnore() || $video->status==='ignored')
+<div class="review-banner"><div class="review-banner-copy"><strong>{{ $video->status==='ignored'?'Ignored video':'Skip this video?' }}</strong><small>Ignored videos stay in the archive and are excluded from review.</small></div><form method="post" action="{{ route($video->status==='ignored'?'videos.restore':'videos.ignore',$video) }}">@csrf<input type="hidden" name="render_id" value="{{ $video->current_render_id??0 }}"><button class="btn btn-outline" type="submit">{{ $video->status==='ignored'?'Restore video':'Ignore video' }}</button></form></div>
+@endif
 @if($canPublish)
 <div class="review-banner" aria-label="Publish ready video">
  <div class="review-banner-copy"><span class="eyebrow">READY FOR APPROVAL</span><strong>Ready to publish</strong><small>Review and save the caption, then send this version to enabled senders.</small></div>

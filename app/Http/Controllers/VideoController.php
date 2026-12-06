@@ -12,9 +12,9 @@ class VideoController extends Controller
 {
  public function index(Request $r){
     $filter=$r->query('status','unpublished');
-    if(!in_array($filter,['all','unpublished','published','ready','queued','processing','downloading','failed'],true))$filter='unpublished';
+    if(!in_array($filter,['all','unpublished','published','ready','queued','processing','downloading','failed','ignored'],true))$filter='unpublished';
     $q=Video::query()->with(['channel','currentRender.publications.sender'])
-      ->withExists(['publications as published'=>fn($p)=>$p->where('status','sent')])->latest()->orderByDesc('id');
+      ->withExists(['publications as has_publications','publications as published'=>fn($p)=>$p->where('status','sent')])->latest()->orderByDesc('id');
     if($filter==='unpublished'){
       $q->where('status','ready')->whereDoesntHave('publications',fn($p)=>$p->where('status','sent'));
     }elseif($filter==='published'){
@@ -34,7 +34,7 @@ class VideoController extends Controller
       $current=$video->currentRender;
       return \Inertia\Inertia::render('VideoDetail',[
         'video'=>['id'=>$video->id,'title'=>$video->title,'channel'=>$video->channel?->label,'message_id'=>$video->telegram_message_id,
-          'date'=>$video->created_at?->toDateTimeString(),'status'=>$video->status,'progress'=>$video->progress,
+          'date'=>$video->created_at?->toDateTimeString(),'status'=>$video->status,'can_ignore'=>$video->canIgnore(),'progress'=>$video->progress,
           'error'=>\App\Support\StudioPage::safeError($video->error),'ocr'=>$video->ocr_text,'caption_body'=>$video->caption_body??'','caption'=>$video->caption,
           'preview'=>$current?->status==='ready'?route('videos.file',[$video,'output','version'=>$current->version],false):($video->source_path?route('videos.file',[$video,'source'],false):null),
           'poster'=>$current?->status==='ready'&&$current->poster_path?route('videos.file',[$video,'poster','version'=>$current->version],false):null,
@@ -49,6 +49,16 @@ class VideoController extends Controller
   * Editing a caption does not change the video overlay or start a render.
   * Approved versions are immutable: sender deliveries must retain their snapshot.
   */
+ public function ignore(Request $request,Video $video,\App\Actions\VideoActions $actions){
+    $v=$request->validate(['render_id'=>'required|integer|min:0']);
+    $actions->ignore($video,auth()->id(),(int)$v['render_id']);
+    return back()->with('ok','Video ignored. You can restore it from the Ignored filter.');
+ }
+ public function restore(Request $request,Video $video,\App\Actions\VideoActions $actions){
+    $v=$request->validate(['render_id'=>'required|integer|min:0']);
+    $actions->restore($video,auth()->id(),(int)$v['render_id']);
+    return back()->with('ok','Video restored to its previous status.');
+ }
  public function caption(Request $request,Video $video,\App\Actions\VideoActions $actions){
     $actions->caption($video,$request->all(),auth()->id());
     return back()->with('ok','Caption saved. The video was not re-rendered.');
